@@ -12,5 +12,5 @@ Read [the handbook](docs/beach-buddy/index.md) and [roadmap](docs/beach-buddy/ro
 ## GitHub pull requests
 
 - Verify and target the GitHub default branch (currently `master`) unless Andrew names another branch. Start new code on a focused `codex/<topic>` branch from the up-to-date target, or reuse the branch for this task. Keep unrelated edits out of the commit.
-- Run the relevant checks, push the topic branch and open a draft GitHub PR or update the existing PR. Share its link, changes, test results and any gaps. Leave review, approval and merge to Andrew. Do not push directly to the target or enable auto-merge by default.
+- Run the relevant checks and push the topic branch. Use `$open-pr` and its current template to open a GitHub PR ready for review, or update the existing PR. Share its link, changes, test results and any gaps. Leave review, approval and merge to Andrew. Do not push directly to the target or enable auto-merge by default.
 - If Andrew explicitly asks you to merge, merge into the requested branch for that task without asking again or requiring a new PR. Respect branch rules, verify the remote result and report it. A request to push alone does not authorize a merge. See the [shared workflow](docs/beach-buddy/decisions/0003-pull-request-workflow.md).

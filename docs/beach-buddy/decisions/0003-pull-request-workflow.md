@@ -22,8 +22,12 @@ Use the branch Andrew names. Otherwise check the remote default with `git ls-rem
 ## Review and verification
 
 1. Inspect local changes and update your view of the remote target. Create a focused `codex/<topic>` branch from that target or reuse the existing task branch. Keep unrelated work out of the diff.
-2. Run relevant checks and review the diff against the target. Push the topic branch and open a draft PR or update the existing one. Link related PRs across repositories and note rollout order when relevant.
+2. Run relevant checks and review the diff against the target. Push the topic branch and use `$open-pr` to open a PR ready for review or update the existing one. Create a draft only when Andrew asks for one. Link related PRs across repositories and note rollout order when relevant.
 3. Verify the PR base and changed files. Give Andrew the link, a summary and test results, including gaps. Leave approval and merge to him. If you cannot open a PR, report the blocker and share a comparison link when available. Do not fall back to pushing to the target.
+
+## Shared PR format
+
+Use the current template in the shared `$open-pr` skill across projects. Keep future format changes in the skill so each new PR picks them up. If the skill is unavailable, use three level-two Markdown headings in order. **Summary** explains the change and its impact. **Review Guide** points to the files and decisions to inspect. **Verification** lists checks, results and gaps.
 
 ## Explicit merge exception
 
