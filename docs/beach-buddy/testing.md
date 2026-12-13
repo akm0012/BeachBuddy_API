@@ -53,4 +53,16 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 [Coverlet settings](../../tests/unit.runsettings) measure the API assembly, excluding generated migrations, the model snapshot and the test credential stub. The baseline includes untested application code. There is no minimum coverage gate.
 
-The initial six cases cover absolute score updates, an unknown requester and an unknown reminder recipient. They verify controller results, repository calls and notification intent. They cannot establish SQL persistence, routing, model binding, serialized Android responses or delivery. Game creation, completion transitions, reminder timing, SMS commands and weather still need coverage. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
+The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
+
+## Beach List writes
+
+Run the [requested item controller tests](../../tests/BeachBuddy.UnitTests/Controllers/RequestedItemControllerTests.cs) for the write paths behind [L1–L4 and P3](parity.md).
+
+```sh
+dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~RequestedItemControllerTests'
+```
+
+The tests use the real request mappings and synthetic items. They check new UTC timestamps against the interval around the call and use a fixed earlier time to detect changes on repeat completion. A missing requester or item uses an unknown nonempty ID. Empty IDs have [separate behavior under review](https://github.com/akm0012/BeachBuddy_API/issues/21).
+
+Two observations describe the current controller while product decisions remain open. Reopening keeps the [previous completion time](https://github.com/akm0012/BeachBuddy_API/issues/23). Every successful update requests a [data-only completion event](https://github.com/akm0012/BeachBuddy_API/issues/24), including edits, retries and reopening. Creation and deletion through this controller request no notification. The [SMS paths](messaging.md) differ. Database ordering and serialized responses belong to the [HTTP contract suite](https://github.com/akm0012/BeachBuddy_API/issues/14).
