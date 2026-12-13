@@ -1,4 +1,7 @@
 using System;
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("BeachBuddy.IntegrationTests")]
 
 namespace BeachBuddy;
 
@@ -8,7 +11,8 @@ internal static class APIKeys
     private static string Disabled => throw new InvalidOperationException(
         "Unit tests must use a fake instead of reading application credentials.");
 
-    public static string AppSecretHeader => Disabled;
+    // Both sides of the in-process HTTP test use a fresh, test-only value.
+    public static string AppSecretHeader { get; } = Guid.NewGuid().ToString("N");
     public static string OpenWeatherApiKey => Disabled;
     public static string OpenUVIndexApiKey => Disabled;
     public static string TwilioAccoutSid => Disabled;

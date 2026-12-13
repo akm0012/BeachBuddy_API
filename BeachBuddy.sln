@@ -4,6 +4,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeachBuddy", "BeachBuddy\Be
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeachBuddy.UnitTests", "tests\BeachBuddy.UnitTests\BeachBuddy.UnitTests.csproj", "{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeachBuddy.IntegrationTests", "tests\BeachBuddy.IntegrationTests\BeachBuddy.IntegrationTests.csproj", "{C1AA7B2D-FE1A-414F-8431-681D533A37A3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -23,5 +25,11 @@ Global
 		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Release|Any CPU.Build.0 = Release|Any CPU
 		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Test|Any CPU.ActiveCfg = Test|Any CPU
 		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Test|Any CPU.Build.0 = Test|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Test|Any CPU.ActiveCfg = Test|Any CPU
+		{C1AA7B2D-FE1A-414F-8431-681D533A37A3}.Test|Any CPU.Build.0 = Test|Any CPU
 	EndGlobalSection
 EndGlobal

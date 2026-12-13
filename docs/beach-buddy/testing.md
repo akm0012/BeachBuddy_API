@@ -26,9 +26,27 @@ dotnet --version
 
 If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. See [runtime risk R6](risks.md) for the separate upgrade.
 
-## Isolation
+## HTTP integration suite
 
-The `Test` configuration compiles the API as an optimized, non-publishable library. It excludes the local configuration class and JSON content. A [test-only replacement](../../tests/Build/DisabledApiKeys.cs) throws on credential access. Keep local settings and production records out of tests and artifacts.
+The [integration project](../../tests/BeachBuddy.IntegrationTests) requires an explicit database mode. From the repository root, choose one of these commands. No application settings are required.
+
+```sh
+# Same engine as the SQL Server check in GitHub Actions
+BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests -c Test
+
+# In-memory option for local work without a container engine
+BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test
+```
+
+SQL Server mode needs a local Linux container engine with a Docker socket and support for the x64 SQL Server 2022 image. The first run pulls the image. Testcontainers starts one temporary instance per test collection. Each host gets a new database on its mapped loopback port. The fixture disposes the container at the end. An unavailable engine or failed startup stops the suite. Check Docker, image access and architecture support. Never point tests at an installed database.
+
+On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It keeps one open in-memory connection per host, closed on disposal, and orders UTC request dates as ticks. SQL Server in CI checks provider-specific behavior. Neither mode accepts an external connection string or falls back to application configuration.
+
+`ApiHost` uses ASP.NET Core TestServer with the real `Startup.Configure` middleware, controllers, mapping profiles and repository. It skips the production entry point and service registration. The test build generates a temporary header value. The host registers no worker, intercepts notifications and rejects unexpected dependencies. `EnsureCreated` uses the entity model with the seed-only model override replaced by synthetic fixtures. This checks relational behavior without applying historical migrations or loading personal seed records.
+
+## Unit test isolation
+
+The `Test` configuration compiles the API as an optimized, non-publishable library. It excludes the local configuration class and JSON content. A [test-only replacement](../../tests/Build/DisabledApiKeys.cs) throws on provider credential access. Keep local settings and production records out of tests and artifacts.
 
 Instantiate controllers directly. Starting the application can migrate a database, initialize Firebase and run a timer. Use the repository interface, a recording notification service and a fresh in-memory reminder queue without a worker. Do not start the host, call a provider, or copy application seed data. The legacy SMS handler uses signed score changes while the HTTP action takes an absolute count. Keep their tests separate.
 
@@ -53,7 +71,7 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 [Coverlet settings](../../tests/unit.runsettings) measure the API assembly, excluding generated migrations, the model snapshot and the test credential stub. The baseline includes untested application code. There is no minimum coverage gate.
 
-The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
+Unit tests verify controller results, repository calls and notification intent. The SQL Server job exercises HTTP and persistence separately. Its `integration-test-results` artifact contains the integration TRX and Cobertura reports.
 
 ## Dashboard, weather and UV
 
