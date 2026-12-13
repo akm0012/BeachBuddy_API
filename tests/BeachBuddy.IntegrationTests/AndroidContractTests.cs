@@ -186,7 +186,12 @@ public class AndroidContractTests(TestDatabase database)
         var body = new { deviceToken = "synthetic-installation" };
         await api.Client.Send(Post, "/api/devices", NoContent, body);
         await api.Client.Send(Post, "/api/devices", NoContent, body);
+        await api.Client.Send(Post, "/api/devices", BadRequest, new { deviceToken = " " });
         (await api.WithDatabase(db => db.Devices.SingleAsync())).DeviceToken.ShouldBe(body.deviceToken);
+        using var reader = api.NewClient();
+        var devices = await reader.Send(Get, "/api/devices", OK);
+        var listed = devices.EnumerateArray().Single();
+        listed.GetProperty("deviceToken").GetString().ShouldBe(body.deviceToken);
         api.Providers.Events.ShouldBeEmpty();
     }
 
