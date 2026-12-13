@@ -1,0 +1,37 @@
+# Beach Buddy decision register
+
+[Handbook](index.md) · [Roadmap](roadmap.md)
+
+**Confirmed direction from the owner** — V2 stays read-only. Develop Android V3 and native SwiftUI against a central .NET REST API. Replace all SMS and Twilio dependencies, support push on both platforms, aim for V2 functionality and consider hosting in the cloud if free. Initial discovery has no implementation or deployment authorization.
+
+## Accepted product decisions
+
+[0001 · First release for six friends and family](decisions/0001-v1-scope.md) records the owner’s 13 December 2026 answers. This table uses the original decision register IDs. Design details remain open where indicated.
+
+| ID | Confirmed scope | Remaining design work |
+|---|---|---|
+| 01 | One fixed roster of six. No multi-group support in V1. | Choose a simple way to associate personal devices with the six existing records. |
+| 02 | Any member can update any member’s score or set a reminder for them, including self. | Choose how the shared tablet identifies actions. Set cancellation, deletion and notification preferences separately. |
+| 03 | Android tablet dashboard first, Beach List second. Android TV, Apple TV and iPad are deferred. | Confirm tablet model, OS, push availability and iPhone deployment range. |
+| 04 | All six will use iPhones for submissions. Support adding on Android as well. | Verify any external scripts or operator-only SMS commands before retirement. Decide which additional iPhone controls are in V1. |
+| 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale or missing readings. |
+
+## Accepted documentation decision
+
+**12 · Handbook location** — [0002 · Shared handbook](decisions/0002-shared-handbook.md) records the API repository as the home of the shared documentation, with local instructions in all three active project folders.
+
+## Remaining decisions and proposed defaults
+
+| ID | Decision needed | Proposed starting point and tradeoff | Needed by |
+|---|---|---|---|
+| 05 | What determines today, history retention and deletion? | Beach zone `America/New_York`, half-open day boundaries, authoritative completed-today snapshot. Authorize removal by ID, omit bulk clear unless needed. Choose retention independently of UI. | Phase 3 |
+| 06 | Which ranking, tie-break and name rules should both apps use? | Sum wins, descending, then name and stable ID. Separate best-game subtitle. Start with 15 trimmed characters, unique within group, support ±1. Decide on larger deltas and duplicate historic names. | Phase 5 |
+| 07b | Which beach locations should be supported? | Keep Siesta Key initially and use real provider times. Retain the agreed personal calculation. | Phases 1 and 5 |
+| 08 | Are the old 20/120-minute intervals and replacement behavior desired? What lateness and duplication are acceptable? | Preserve offsets as legacy settings pending review. Replace the target’s prior cycle. Deliver to the target’s opted-in devices. Decide who can cancel, how many devices alert and how to indicate denied permission. | Phase 5 |
+| 09 | Which identity and push providers are acceptable? | Non-SMS sign-in with verified roster enrollment. Reuse Firebase Admin and FCM via APNs on iOS. Consider direct APNs if avoiding a Firebase client SDK is important. Confirm account ownership and real-device development access. | Phases 2–4 |
+| 10 | Are the inventory API, diagnostics and legacy clients used outside these repositories? | Keep inventory unchanged until usage is confirmed. Move operations behind operator access. Plan a legacy compatibility window with a defined end. | Phases 1 and 6 |
+| 11 | Does free mean zero charges under all loads? What outages are acceptable? | Assume a hard zero cloud bill and preserve the Mac option. Agree on delivery delay, uptime, backup loss and recovery targets. Include domain and provider fees explicitly. | Phase 7 |
+
+## Decision record convention
+
+Add future records under `decisions/NNNN-short-name.md`. Record the owner, status, alternatives, affected features, consequences and verification. Link superseded records to their replacements. Keep proposals distinct from confirmed product choices.

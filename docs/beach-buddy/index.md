@@ -1,0 +1,49 @@
+# Beach Buddy project handbook
+
+**Source baseline 2026-12-12 · V1 scope and handbook adopted 2026-12-13**
+
+Start a new chat with [the owner’s V1 decisions](decisions/0001-v1-scope.md) and the current status in the [roadmap](roadmap.md). Build toward one six-person group, an interactive Android tablet and iPhone list entry. Separate the historical V2 comparison from first-release requirements. TV and iPad come later.
+
+The group uses an always-visible beach dashboard, a shared list of requests and a game leaderboard. The intended destination is one .NET REST API with native Android and iOS clients, private push reminders and no SMS dependency. Free hosting is conditional.
+
+## Read only what the task needs
+
+| Question | Document |
+|---|---|
+| Where can I get a short overview? | [V1 overview](README.md) |
+| What should the product do? | [Product requirements](product.md) and [feature parity](parity.md) |
+| How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
+| What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
+| What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |
+| What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |
+| What is decided and what can start? | [Decision register](decisions.md) and [roadmap](roadmap.md) |
+| Where do shared updates belong? | [Handbook ownership and handoff](decisions/0002-shared-handbook.md) |
+
+## Evidence and boundaries at discovery
+
+| Repository | Baseline | Role and scope |
+|---|---|---|
+| `BeachBuddy_Android_2` | `FCM_Upgrade` at `09239d7b9741`, eight tracked modifications and two untracked drawables | Read-only product reference. Includes local changes to build files, views, a view model and layouts. HEAD has working bindings for two graphics that are commented out locally. |
+| `BeachBuddy_v3` | `main` at `27ea82b2d613`, three tracked modifications | Android development target. Local differences in `CurrentUVUiState.kt`, `TimeToBurnProfileTile.kt` and `SunProgressComposable.kt` included. |
+| `BeachBuddy_API` | `master` at `aa0efe26ffb7`, clean | Backend, persistence, integrations and shared handbook owner. |
+| `BeachBuddy_iOS` | Empty at discovery, no Git metadata observed | Native SwiftUI target. The handbook installation added `AGENTS.md`. No Xcode project yet. |
+
+**Confirmed** means found in this source snapshot. **Risk** means an inferred consequence that requires verification. **Proposed** means an unapproved change. **Unknown** covers runtime behavior, deployment topology, external settings and actual usage. A route declaration or code branch alone does not prove successful execution.
+
+The owner reports a home Mac mini and “grok.” Android points to ngrok in V2’s string resources and V3’s network module. The deployed tunnel, versions, database, backup regime and account settings were not inspected. No working installation was assumed. Source checks included controller attributes, middleware, DTOs, mappings, persistence, integrations, Android resources, call sites and tests. There was no live traffic, secret validation, Git history audit, build or product test.
+
+## Source key
+
+- **API** paths start at `BeachBuddy_API/BeachBuddy/`. Controllers live in `Controllers/` except `Twilio/TwilioHttpController.cs`. Data, mapping and persistence start at `Entities/`, `Models/Dtos/`, `Profiles/`, `DbContexts/` and `Repositories/`.
+- **V2** Kotlin paths start at `app/src/main/java/com/andrewkingmarshall/beachbuddy2/`. **V3** Kotlin paths start at `app/src/main/java/com/andrew/beachbuddy/`. Each app has a manifest and `res/` under `app/src/main/`. Class names in the matrix are searchable filenames or symbols.
+- Neither Android client includes an SMS SDK or SMS permission in the inspected app code. A signal from another device can still originate in the webhook. Treat SMS workflows separately from V2 screen parity.
+
+## Keeping the handbook useful
+
+1. Open the owning repository’s `AGENTS.md` and this index. If the API is a sibling, use `../BeachBuddy_API/docs/beach-buddy/` from the client root. For a detached worktree or single checkout, locate the matching API checkout or attach the versioned handbook from that revision. Identify any missing context explicitly. Never treat the absence of a sibling as evidence that a feature does not exist.
+2. Compare the relevant baseline and local modifications with current files. Inspect only affected modules and their consumers. Preserve local changes. Maintain a short baseline note after verified releases, including client and API revisions and unresolved failures.
+3. Use the stable feature IDs in [parity](parity.md) for work items and tests. Keep original behavior visible. Add a verification date, build and test reference when a row moves from static evidence to verified. Track iPhone coverage separately once started. Deferred TV and iPad work does not block V1.
+4. For a contract change update the current contract, versioned OpenAPI and sanitized shared examples when they exist. Include rollout order and old-client support. Record material decisions in `decisions/NNNN-short-name.md`, link from [decisions](decisions.md), and mark replaced decisions as superseded.
+5. At handoff record the completed phase, verification actually run, pending migrations and next safe task in [roadmap](roadmap.md). Link related changes across repositories. Avoid duplicating the shared handbook in each client.
+
+The source baseline had no OpenAPI file or shared fixtures. The [decision register](decisions.md) separates accepted choices from open questions. The proposed API and architecture describe possible future work. Check the current code and contract before relying on any proposed behavior.
