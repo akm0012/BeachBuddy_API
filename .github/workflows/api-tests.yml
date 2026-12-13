@@ -8,11 +8,24 @@ permissions:
   contents: read
 
 jobs:
-  unit:
-    name: Unit tests
+  test:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Unit tests
+            suite: unit
+            project: BeachBuddy.UnitTests
+            database: ""
+          - name: SQL Server integration tests
+            suite: integration
+            project: BeachBuddy.IntegrationTests
+            database: sqlserver
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      SUITE: ${{ matrix.suite }}
       DOTNET_VERSION: 8.0.428
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
@@ -34,75 +47,26 @@ jobs:
       - name: Build the solution without application configuration
         run: dotnet build BeachBuddy.sln -c Test --no-restore
 
-      - name: Run unit tests with coverage
+      - name: Run tests with API coverage
         id: tests
+        env:
+          PROJECT: ${{ matrix.project }}
+          BEACHBUDDY_TEST_DATABASE: ${{ matrix.database }}
         run: |
-          dotnet test tests/BeachBuddy.UnitTests -c Test --no-build \
-            --settings tests/unit.runsettings --logger "trx;LogFileName=unit.trx" \
-            --results-directory TestResults/unit
+          dotnet test "tests/$PROJECT" -c Test --no-build \
+            --settings tests/coverage.runsettings --logger "trx;LogFileName=$SUITE.trx" \
+            --results-directory "TestResults/$SUITE"
 
-      - name: Summarize unit tests and API coverage
+      - name: Summarize results and API coverage
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
-        run: |
-          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          from pathlib import Path
-          from xml.etree import ElementTree
+        run: python3 tests/coverage_summary.py "TestResults/$SUITE" >> "$GITHUB_STEP_SUMMARY"
 
-          results = Path("TestResults/unit")
-          counts = ElementTree.parse(results / "unit.trx").find(".//{*}Counters")
-          print("## Unit tests")
-          print(f"{counts.get('passed')} passed, {counts.get('failed')} failed, {counts.get('total')} total.\n")
-          if int(counts.get("executed")) == 0:
-              raise SystemExit("No unit tests ran.")
-
-          report, = results.glob("*/coverage.cobertura.xml")
-          coverage = ElementTree.parse(report).getroot()
-          print("| API coverage | Covered | Total | Rate |")
-          print("| --- | ---: | ---: | ---: |")
-          for metric in ("lines", "branches"):
-              covered = int(coverage.get(f"{metric}-covered"))
-              total = int(coverage.get(f"{metric}-valid"))
-              print(f"| {metric.title()} | {covered} | {total} | {covered / total:.2%} |")
-          print("\nExcludes generated migrations and the test credential stub. No coverage threshold applies.")
-          PY
-
-      - name: Publish unit test results and coverage
+      - name: Publish test results and coverage
         if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unit-test-results
+          name: ${{ matrix.suite }}-test-results
           path: |
-            TestResults/unit/unit.trx
-            TestResults/unit/*/coverage.cobertura.xml
-          if-no-files-found: error
-
-  integration:
-    name: SQL Server integration tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      DOTNET_VERSION: 8.0.428
-      BEACHBUDDY_TEST_DATABASE: sqlserver
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-      - run: dotnet new globaljson --sdk-version "$DOTNET_VERSION" --roll-forward disable
-      - name: Run HTTP tests with a disposable SQL Server
-        id: integration
-        run: |
-          dotnet test tests/BeachBuddy.IntegrationTests -c Test \
-            --settings tests/unit.runsettings --logger "trx;LogFileName=integration.trx" \
-            --results-directory TestResults/integration
-      - name: Publish integration reports
-        if: ${{ !cancelled() && steps.integration.outcome != 'skipped' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: integration-test-results
-          path: |
-            TestResults/integration/integration.trx
-            TestResults/integration/*/coverage.cobertura.xml
+            TestResults/${{ matrix.suite }}/${{ matrix.suite }}.trx
+            TestResults/${{ matrix.suite }}/*/coverage.cobertura.xml
           if-no-files-found: error

@@ -4,7 +4,7 @@
 
 ## Run the unit suite
 
-From the repository root, use the .NET 8 SDK with the ASP.NET Core 8 runtime. CI uses SDK 8.0.428 to match the current API target. Package restore requires NuGet access. Tests need no application configuration, credentials, running host, Docker or database.
+From the repository root, use the .NET 8 SDK with the ASP.NET Core 8 runtime. CI uses SDK 8.0.428 to match the current API target. Package restore requires NuGet access. Unit tests need no application configuration, credentials, running host, Docker or database.
 
 ```sh
 dotnet test tests/BeachBuddy.UnitTests -c Test
@@ -38,6 +38,13 @@ BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests
 BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test
 ```
 
+To run just the inventory workflow locally, use the same filter syntax as for a unit test.
+
+```sh
+BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~Inventory_CreateReadUpdateDelete'
+```
+
 SQL Server mode needs a local Linux container engine with a Docker socket and support for the x64 SQL Server 2022 image. The first run pulls the image. Testcontainers starts one temporary instance per test collection. Each host gets a new database on its mapped loopback port. The fixture disposes the container at the end. An unavailable engine or failed startup stops the suite. Check Docker, image access and architecture support. Never point tests at an installed database.
 
 On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It keeps one open in-memory connection per host, closed on disposal, and orders UTC request dates as ticks. SQL Server in CI checks provider-specific behavior. Neither mode accepts an external connection string or falls back to application configuration.
@@ -62,26 +69,45 @@ Instantiate controllers directly. Starting the application can migrate a databas
 
 ## Add a case
 
-- Put tests under [BeachBuddy.UnitTests](../../tests/BeachBuddy.UnitTests), grouped by the class under test. Use `Method_Scenario_ExpectedResult` names and separate arrange, act and assert blocks. Use a theory when only the inputs vary.
+- For HTTP cases, join `[Collection<ApiCollection>]` and open a fresh host with `await using var api = await database.OpenAsync();`. Pick synthetic users from `api.Members` and insert extra rows with `api.SeedAsync`. Verify responses, read persisted state through `api.WithDatabase` and check recorded events. See [DataRouteTests](../../tests/BeachBuddy.IntegrationTests/DataRouteTests.cs).
+- Put unit tests under [BeachBuddy.UnitTests](../../tests/BeachBuddy.UnitTests), grouped by the class under test. Use `Method_Scenario_ExpectedResult` names and separate arrange, act and assert blocks. Use a theory when only the inputs vary.
 - Call `TestRoster.Create()` for six fresh synthetic users. Build a score with `ScoreBuilder.Build(member, wins: 3)` or a request with `RequestedItemBuilder.Build(member.Id)`. Use a nonempty unknown ID for missing records. Empty IDs take different paths.
 - Use the application's mapping profiles via `TestMapper.Create()`. Give each case a fresh NSubstitute repository. Check the state at save time, the result type and any side effects. `RecordingNotificationService` rejects calls by default. Opt into the expected event and assert its count and delivery intent. Keep tests independent of time, order and network access.
 - **Intended behavior** should reference an agreed rule or contract. **Legacy observations** should name the current behavior and link the issue that will decide its future. **Suspected defects** belong in separate issues. Search open and closed issues first, then use `$create-issue` with synthetic evidence and a regression check. Keep sensitive findings private and link unresolved bugs with `Refs`. Avoid encoding questionable message text as a requirement.
 
 ## Reproduce CI and collect coverage
 
+The [workflow](../../.github/workflows/api-tests.yml) runs when a PR to `master` opens, reopens or receives a push. Its two jobs run independently so a failure in one suite leaves the other running. Both use the same Test configuration and [Coverlet settings](../../tests/coverage.runsettings). Each check fails if an assertion fails or no tests run. The job summary reports test counts, lines and branches. Download `unit-test-results` and `integration-test-results` for the TRX and Cobertura reports, including those available after assertion failures.
+
+Run these commands from the repository root with Python 3 and the prerequisites above. To use in-memory SQLite locally, change `sqlserver` to `sqlite`. Use a fresh output directory for each run to keep old coverage files out of the report.
+
 ```sh
 dotnet restore BeachBuddy.sln
 dotnet build BeachBuddy.sln -c Test --no-restore
+results="$(mktemp -d)"
 dotnet test tests/BeachBuddy.UnitTests -c Test --no-build \
-  --settings tests/unit.runsettings --logger "trx;LogFileName=unit.trx" \
-  --results-directory TestResults/unit
+  --settings tests/coverage.runsettings --logger "trx;LogFileName=unit.trx" \
+  --results-directory "$results/unit"
+BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests -c Test --no-build \
+  --settings tests/coverage.runsettings --logger "trx;LogFileName=integration.trx" \
+  --results-directory "$results/integration"
+python3 tests/coverage_summary.py "$results/unit" "$results/integration"
 ```
 
-The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` and subsequent pushes. Review failures in the unit test step and see line and branch counts in the job summary. The `unit-test-results` artifact contains `unit.trx` and `coverage.cobertura.xml` when generated, including after assertion failures. Local results stay under the ignored `TestResults/unit/` directory. Each coverage run creates a new subdirectory.
+The [summary script](../../tests/coverage_summary.py) also accepts the two unpacked artifact directories from a single CI run. Each must contain one TRX file and a subdirectory with a Cobertura report. For combined line coverage, it counts a source file and line number once if either suite reached it. Branch coverage stays separate because the reports can overlap.
 
-[Coverlet settings](../../tests/unit.runsettings) measure the API assembly, excluding generated migrations, the model snapshot and the test credential stub. The baseline includes untested application code. There is no minimum coverage gate.
+## API coverage baseline
 
-Unit tests verify controller results, repository calls and notification intent. The SQL Server job exercises HTTP and persistence separately. Its `integration-test-results` artifact contains the integration TRX and Cobertura reports.
+The [13 December 2026 CI run for #37](https://github.com/akm0012/BeachBuddy_API/actions/runs/49163940025) measured commit `16b98cc` on .NET 8 with a disposable SQL Server. Together, the suites reached **917 of 1,513 API lines (60.61%)**.
+
+| Suite | Tests passed | API lines | API branches |
+|---|---:|---:|---:|
+| Unit | 86 | 686 / 1,513 (45.34%) | 187 / 341 (54.84%) |
+| HTTP and SQL Server | 17 | 540 / 1,513 (35.69%) | 73 / 341 (21.41%) |
+
+Coverlet includes the API assembly. The generated migrations and model snapshot describe historical schemas, and the credential stub exists only in the test build. All three are excluded. Startup, provider adapters and other untested application code remain in the denominator. There is no coverage gate. The long-term goal of about 80% applies to meaningful business logic.
+
+HTTP tests exercise the real repository for the covered routes. SQL matching for legacy SMS commands, provider response parsing, status aggregation, webhook binding and timer dispatch remain gaps. The host deliberately skips production startup, historical migrations, external calls and actual delivery. These numbers cannot verify live behavior or client UI.
 
 ## Dashboard, weather and UV
 
