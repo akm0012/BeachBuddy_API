@@ -2,9 +2,9 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. API characterization has begun with [isolated controller tests and PR checks](testing.md). The broader technical design and implementation sequence remain proposals.
+**Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. The API has [unit and HTTP regression suites](testing.md) with a [coverage baseline](testing.md#api-coverage-baseline). The broader technical design and implementation sequence remain proposals.
 
-**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) tracks characterization tests before refactoring. The [unit project and fixtures](https://github.com/akm0012/BeachBuddy_API/issues/6) run without a host. HTTP and SQL verification depend on [an isolated integration environment](https://github.com/akm0012/BeachBuddy_API/issues/13). Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
+**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) covers characterization before refactoring. PRs run unit tests and [isolated HTTP tests](testing.md#http-integration-suite) with disposable SQL Server. [Open decisions](https://github.com/akm0012/BeachBuddy_API/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22needs%20Andrew%20review%22) stay separate from the observed behavior. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
 **Release focus** — Ship the iPhone Beach List alongside the shared Android tablet. Prove the same request works on both before building additional screens. Android V2 remains a reference. Full mobile parity is a longer-term goal. iPad, Android TV and Apple TV are deferred.
 
@@ -19,7 +19,7 @@
 **Depends on** authorization for the relevant code or operational work.
 
 - Address R1–R5. Verify production exposure and backups privately. Disable destructive management paths in production, protect the temporary webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Do not strand necessary legacy users.
-- Build a disposable SQL test host with fake providers and no outbound messaging. Characterize legacy contracts. Align supported runtime, EF and image versions, static files and migration strategy. Keep migration and access changes independently reversible.
+- Extend the disposable SQL test host and legacy contract cases as behavior changes. Align supported runtime, EF and image versions, static files and migration strategy. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, sanitized CI builds without live credentials, every retained legacy client call has a success and error fixture, restore on an isolated copy succeeds, and missing or changed UV data cannot show the sample value as a live result.
 
