@@ -55,6 +55,10 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
 
+## Sunscreen reminders
+
+The controller and [queue tests](../../tests/BeachBuddy.UnitTests/Objects/SunscreenReminderQueueTests.cs) pass a fresh manual clock to both queues. The original constructors use the system clock. The tests advance through 20 and 120 minutes from enqueue, including the adjacent seconds, replacement and cleanup. Sent flags mean a poll claimed a stage. They do not prove SMS delivery. No hosted timer runs.
+
 ## Score writes
 
 The [score cases](../../tests/BeachBuddy.UnitTests/Controllers/ScoresControllerTests.cs) cover G3–G6 at the controller boundary. A new game adds a zero-win row for each synthetic member. Submitting five twice leaves five wins and requests two silent refreshes. A failed notification propagates to the caller after the repository save. The tests record this ordering without defining a retry policy. The response text for negative counts is tracked in [#18](https://github.com/akm0012/BeachBuddy_API/issues/18).

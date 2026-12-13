@@ -16,9 +16,14 @@ namespace BeachBuddy.Objects
         private readonly Dictionary<Guid, SunscreenReminder> _reminderDict = new Dictionary<Guid, SunscreenReminder>();
 
         private readonly ILogger _logger;
-        public SunscreenReminderQueue(ILogger logger)
+        private readonly TimeProvider _clock;
+
+        public SunscreenReminderQueue(ILogger logger) : this(logger, TimeProvider.System) { }
+
+        public SunscreenReminderQueue(ILogger logger, TimeProvider clock)
         {
             _logger = logger;
+            _clock = clock;
         }
 
         /**
@@ -51,7 +56,7 @@ namespace BeachBuddy.Objects
         public List<SunscreenReminder> GetSunscreenIsDryRemindersThatAreDue()
         {
             var dueReminders = new List<SunscreenReminder>();
-            var currentTimeSeconds = DateTimeOffset.Now.ToUnixTimeSeconds();
+            var currentTimeSeconds = _clock.GetUtcNow().ToUnixTimeSeconds();
 
             // Look for reminders that are due and have not been sent yet...
             foreach (var entry in _reminderDict.Where(
@@ -75,7 +80,7 @@ namespace BeachBuddy.Objects
         public List<SunscreenReminder> GetSunscreenReapplyRemindersThatAreDue()
         {
             var dueReminders = new List<SunscreenReminder>();
-            var currentTimeSeconds = DateTimeOffset.Now.ToUnixTimeSeconds();
+            var currentTimeSeconds = _clock.GetUtcNow().ToUnixTimeSeconds();
 
             // Look for reminders that are due and have not been sent yet...
             foreach (var entry in _reminderDict.Where(

@@ -12,14 +12,22 @@ namespace BeachBuddy.Services
         private const int REAPPLY_TIME_SEC = 120 * 60; // 120 minutes (2 hours)
         
         private readonly List<SunscreenReminder> _sunscreenReminders = new List<SunscreenReminder>();
+        private readonly TimeProvider _clock;
+
+        public BackgroundTaskQueue() : this(TimeProvider.System) { }
+
+        public BackgroundTaskQueue(TimeProvider clock)
+        {
+            _clock = clock;
+        }
 
         public void QueueSunscreenReminderForUser(Guid userId)
         {
             var reminder = new SunscreenReminder
             {
                 UserId = userId,
-                IsDryReminderTimeSeconds = DateTimeOffset.Now.ToUnixTimeSeconds() + DRY_TIME_SEC, 
-                ReapplyReminderTimeSeconds = DateTimeOffset.Now.ToUnixTimeSeconds() + REAPPLY_TIME_SEC,
+                IsDryReminderTimeSeconds = _clock.GetUtcNow().ToUnixTimeSeconds() + DRY_TIME_SEC,
+                ReapplyReminderTimeSeconds = _clock.GetUtcNow().ToUnixTimeSeconds() + REAPPLY_TIME_SEC,
                 HasIsDryReminderBeenSent = false,
                 HasReapplyReminderBeenSent = false
             };
