@@ -78,6 +78,12 @@ internal sealed class ApiHost : IAsyncDisposable
             {
                 if (!await db.Database.EnsureCreatedAsync())
                     throw new InvalidOperationException("The test database must be fresh.");
+                foreach (var member in host.Members)
+                {
+                    member.FirstName = $"Member {7 - (int)member.SkinType}";
+                    member.PhoneNumber = "synthetic";
+                    member.PhotoUrl = "/synthetic/avatar.png";
+                }
                 db.Users.AddRange(host.Members);
                 return await db.SaveChangesAsync();
             });
