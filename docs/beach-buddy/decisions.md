@@ -20,6 +20,10 @@
 
 **12 · Handbook location** — [0002 · Shared handbook](decisions/0002-shared-handbook.md) records the API repository as the home of the shared documentation, with local instructions in all three active project folders.
 
+## Accepted development workflow
+
+**13 · Code review** — [0003 · GitHub pull requests](decisions/0003-pull-request-workflow.md) records Andrew’s preference to review and merge new code himself unless he explicitly delegates the merge for a task.
+
 ## Remaining decisions and proposed defaults
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |

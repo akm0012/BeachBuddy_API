@@ -18,6 +18,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |
 | What is decided and what can start? | [Decision register](decisions.md) and [roadmap](roadmap.md) |
 | Where do shared updates belong? | [Handbook ownership and handoff](decisions/0002-shared-handbook.md) |
+| Which branch should I target and who merges? | [GitHub pull request workflow](decisions/0003-pull-request-workflow.md) |
 
 ## Evidence and boundaries at discovery
 
