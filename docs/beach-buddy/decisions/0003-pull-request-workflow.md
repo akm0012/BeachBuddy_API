@@ -27,6 +27,8 @@ Use the branch Andrew names. Otherwise check the remote default with `git ls-rem
 
 ## Shared PR format
 
+When a PR relates to a GitHub issue, follow [0004 · Work tracking](0004-github-issues.md) for closing and non-closing references. Keep these links in Summary.
+
 Use the current template in the shared `$open-pr` skill across projects. Keep future format changes in the skill so each new PR picks them up. If the skill is unavailable, use three level-two Markdown headings in order. **Summary** explains the change and its impact. **Review Guide** points to the files and decisions to inspect. **Verification** lists checks, results and gaps.
 
 ## Explicit merge exception
