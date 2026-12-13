@@ -55,6 +55,12 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
 
+## Notification requests
+
+[NotificationServiceTests](../../tests/BeachBuddy.UnitTests/Services/NotificationServiceTests.cs) build the actual multicast message, then replace the SDK send with an in-memory transport. These cases check every registered synthetic destination, an empty registry and mixed outcomes. Only unregistered entries are removed. A partial result returns normally. A thrown notification failure after a score save reaches the controller caller.
+
+The [event map](messaging.md) spans three suites. The controller and SMS tests check which actions request a notification. HTTP adds and deletes are silent, SMS adds are visible and SMS removals request a refresh. Both score update paths signal changes, while only HTTP game creation does. The transport tests check payloads and recipients independently. An item passed to the service for a completion is absent from the data-only payload. No provider app, credentials or real delivery is involved.
+
 ## Legacy commands
 
 [SmsCommandTests](../../tests/BeachBuddy.UnitTests/Twilio/SmsCommandTests.cs) call the handler directly. The in-memory lookup models known and unknown senders and exact synthetic names. It does not test SQL matching or webhook binding.

@@ -66,10 +66,9 @@ namespace BeachBuddy.Services.Notification
                 }
                 else
                 {
-                    _logger.LogWarning(response.Exception.InnerException,
+                    _logger.LogWarning(response.Cause,
                         $"Error sending notification to device {device.DeviceToken}");
-                    if (response.Exception.MessagingErrorCode.HasValue &&
-                        response.Exception.MessagingErrorCode == MessagingErrorCode.Unregistered)
+                    if (response.Error == MessagingErrorCode.Unregistered)
                     {
                         // the token has been unregistered, must delete the device record
                         _beachBuddyRepository.DeleteDevice(device);
@@ -80,7 +79,7 @@ namespace BeachBuddy.Services.Notification
             }
         }
 
-        private async Task<IReadOnlyList<SendResponse>> SendFcmNotification(IReadOnlyCollection<Device> devices,
+        private async Task<IReadOnlyList<DeliveryResult>> SendFcmNotification(IReadOnlyCollection<Device> devices,
             string notificationTitle, string notificationMessage, bool dataOnly,
             IReadOnlyDictionary<string, string> data)
         {
@@ -116,11 +115,21 @@ namespace BeachBuddy.Services.Notification
                     };
                 }
 
-                var response = await FirebaseMessaging.DefaultInstance.SendEachForMulticastAsync(firebaseMessage);
-                return response.Responses;
+                return await SendMulticastAsync(firebaseMessage);
             }
 
-            return new List<SendResponse>();
+            return Array.Empty<DeliveryResult>();
+        }
+
+        protected sealed record DeliveryResult(bool IsSuccess, MessagingErrorCode? Error, Exception Cause);
+
+        // Keep the SDK singleton behind the transport boundary. Result order matches the input tokens.
+        protected virtual async Task<IReadOnlyList<DeliveryResult>> SendMulticastAsync(MulticastMessage message)
+        {
+            var batch = await FirebaseMessaging.DefaultInstance.SendEachForMulticastAsync(message);
+            return batch.Responses.Select(result => result.IsSuccess
+                ? new DeliveryResult(true, null, null)
+                : new DeliveryResult(false, result.Exception.MessagingErrorCode, result.Exception.InnerException)).ToArray();
         }
     }
 }
