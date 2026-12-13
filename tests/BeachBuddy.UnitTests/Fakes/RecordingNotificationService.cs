@@ -4,7 +4,8 @@ using BeachBuddy.Services.Notification;
 
 namespace BeachBuddy.UnitTests.Fakes;
 
-internal sealed class RecordingNotificationService(NotificationType? expected = null) : INotificationService
+internal sealed class RecordingNotificationService(NotificationType? expected = null, Exception? failure = null)
+    : INotificationService
 {
     public List<(NotificationType Type, bool DataOnly, Guid? ItemId)> Requests { get; } = [];
 
@@ -17,6 +18,6 @@ internal sealed class RecordingNotificationService(NotificationType? expected = 
             throw new InvalidOperationException($"Unexpected notification: {notificationType}");
         }
 
-        return Task.CompletedTask;
+        return failure == null ? Task.CompletedTask : Task.FromException(failure);
     }
 }
