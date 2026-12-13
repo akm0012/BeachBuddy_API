@@ -2,9 +2,9 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. The technical design and implementation sequence remain proposals. No application, infrastructure, database or provider changes have been made.
+**Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. API characterization has begun with [isolated controller tests and PR checks](testing.md). The broader technical design and implementation sequence remain proposals.
 
-**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) tracks characterization tests before refactoring. Start with [the isolated test project and fixtures](https://github.com/akm0012/BeachBuddy_API/issues/6). Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
+**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) tracks characterization tests before refactoring. The [unit project and fixtures](https://github.com/akm0012/BeachBuddy_API/issues/6) run without a host. HTTP and SQL verification depend on [an isolated integration environment](https://github.com/akm0012/BeachBuddy_API/issues/13). Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
 **Release focus** — Ship the iPhone Beach List alongside the shared Android tablet. Prove the same request works on both before building additional screens. Android V2 remains a reference. Full mobile parity is a longer-term goal. iPad, Android TV and Apple TV are deferred.
 

@@ -1,0 +1,48 @@
+# Testing the existing API
+
+[Handbook](index.md) · [Current HTTP contract](api-current.md) · [Messaging](messaging.md) · [Testing milestone](https://github.com/akm0012/BeachBuddy_API/milestone/1)
+
+## Run the unit suite
+
+From the repository root, use the .NET 8 SDK with the ASP.NET Core 8 runtime. CI uses SDK 8.0.428 to match the current API target. Package restore requires NuGet access. Tests need no application configuration, credentials, running host, Docker or database.
+
+```sh
+dotnet test tests/BeachBuddy.UnitTests -c Test
+```
+
+Run a single case with a name filter.
+
+```sh
+dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~UpdateScore_UnknownScore'
+```
+
+Use `dotnet --list-sdks` and `dotnet --list-runtimes` if a framework is missing. If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. See [runtime risk R6](risks.md) for the separate upgrade.
+
+## Isolation
+
+The `Test` configuration compiles the API as an optimized, non-publishable library. It excludes the local configuration class and JSON content. A [test-only replacement](../../tests/Build/DisabledApiKeys.cs) throws on credential access. Keep local settings and production records out of tests and artifacts.
+
+Instantiate controllers directly. Starting the application can migrate a database, initialize Firebase and run a timer. Use the repository interface, a recording notification service and a fresh in-memory reminder queue without a worker. Do not start the host, call a provider, or copy application seed data. The legacy SMS handler uses signed score changes while the HTTP action takes an absolute count. Keep their tests separate.
+
+## Add a case
+
+- Put tests under [BeachBuddy.UnitTests](../../tests/BeachBuddy.UnitTests), grouped by the class under test. Use `Method_Scenario_ExpectedResult` names and separate arrange, act and assert blocks. Use a theory when only the inputs vary.
+- Call `TestRoster.Create()` for six fresh synthetic users. Build a score with `ScoreBuilder.Build(member, wins: 3)` or a request with `RequestedItemBuilder.Build(member.Id)`. Use a nonempty unknown ID for missing records. Empty IDs take different paths.
+- Use the application's mapping profiles via `TestMapper.Create()`. Give each case a fresh NSubstitute repository. Check the state at save time, the result type and any side effects. `RecordingNotificationService` rejects calls by default. Opt into the expected event and assert its count and delivery intent. Keep tests independent of time, order and network access.
+- **Intended behavior** should reference an agreed rule or contract. **Legacy observations** should name the current behavior and link the issue that will decide its future. **Suspected defects** belong in separate issues. Search open and closed issues first, then use `$create-issue` with synthetic evidence and a regression check. Keep sensitive findings private and link unresolved bugs with `Refs`. Avoid encoding questionable message text as a requirement.
+
+## Reproduce CI and collect coverage
+
+```sh
+dotnet restore BeachBuddy.sln
+dotnet build BeachBuddy.sln -c Test --no-restore
+dotnet test tests/BeachBuddy.UnitTests -c Test --no-build \
+  --settings tests/unit.runsettings --logger "trx;LogFileName=unit.trx" \
+  --results-directory TestResults/unit
+```
+
+The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` and subsequent pushes. Review failures in the unit test step and see line and branch counts in the job summary. The `unit-test-results` artifact contains `unit.trx` and `coverage.cobertura.xml` when generated, including after assertion failures. Local results stay under the ignored `TestResults/unit/` directory. Each coverage run creates a new subdirectory.
+
+[Coverlet settings](../../tests/unit.runsettings) measure the API assembly, excluding generated migrations, the model snapshot and the test credential stub. The baseline includes untested application code. There is no minimum coverage gate.
+
+The initial six cases cover absolute score updates, an unknown requester and an unknown reminder recipient. They verify controller results, repository calls and notification intent. They cannot establish SQL persistence, routing, model binding, serialized Android responses or delivery. Game creation, completion transitions, reminder timing, SMS commands and weather still need coverage. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.

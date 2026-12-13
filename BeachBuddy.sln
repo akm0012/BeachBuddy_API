@@ -2,15 +2,26 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeachBuddy", "BeachBuddy\BeachBuddy.csproj", "{A665B424-ACF4-48B3-9030-84E52886745C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BeachBuddy.UnitTests", "tests\BeachBuddy.UnitTests\BeachBuddy.UnitTests.csproj", "{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
+		Test|Any CPU = Test|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{A665B424-ACF4-48B3-9030-84E52886745C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{A665B424-ACF4-48B3-9030-84E52886745C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A665B424-ACF4-48B3-9030-84E52886745C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A665B424-ACF4-48B3-9030-84E52886745C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A665B424-ACF4-48B3-9030-84E52886745C}.Test|Any CPU.ActiveCfg = Test|Any CPU
+		{A665B424-ACF4-48B3-9030-84E52886745C}.Test|Any CPU.Build.0 = Test|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Test|Any CPU.ActiveCfg = Test|Any CPU
+		{19E6C8DB-D8AD-49AA-89F7-D979F35C99D2}.Test|Any CPU.Build.0 = Test|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -2,6 +2,8 @@
 
 [Beach Buddy handbook](docs/beach-buddy/index.md) · [V1 overview](docs/beach-buddy/README.md) · [Decisions](docs/beach-buddy/decisions.md) · [Roadmap](docs/beach-buddy/roadmap.md)
 
+**Unit tests** · With the .NET 8 SDK, run `dotnet test tests/BeachBuddy.UnitTests -c Test` from the repository root. Skip the application setup below. See the [testing guide](docs/beach-buddy/testing.md) for isolation and coverage.
+
 A simple API that helps you have fun in the sun by monitoring the weather, manages a Beach List, and keeps track of a leader board. 
 
 This is was my first .NET Core app used to help me learn: 
