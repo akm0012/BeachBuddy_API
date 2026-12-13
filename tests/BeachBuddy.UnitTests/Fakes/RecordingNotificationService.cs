@@ -1,0 +1,22 @@
+using BeachBuddy.Entities;
+using BeachBuddy.Enums;
+using BeachBuddy.Services.Notification;
+
+namespace BeachBuddy.UnitTests.Fakes;
+
+internal sealed class RecordingNotificationService(NotificationType? expected = null) : INotificationService
+{
+    public List<(NotificationType Type, bool DataOnly)> Requests { get; } = [];
+
+    public Task sendNotification(RequestedItem? requestedItem, NotificationType notificationType,
+        string? notificationTitle, string? notificationMessage, bool dataOnly)
+    {
+        Requests.Add((notificationType, dataOnly));
+        if (notificationType != expected)
+        {
+            throw new InvalidOperationException($"Unexpected notification: {notificationType}");
+        }
+
+        return Task.CompletedTask;
+    }
+}
