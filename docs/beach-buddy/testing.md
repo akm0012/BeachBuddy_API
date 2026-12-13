@@ -50,6 +50,10 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 The suite rejects missing and incorrect headers on all eight routes and checks stored state, notifications and reminders. The existing middleware returns a text 401. A second client confirms completed items disappear from the open list, which the server orders oldest first. These are in-process HTTP checks with synthetic provider values. They do not run the Android UI or confirm actual delivery.
 
+## Users, devices and inventory
+
+[DataRouteTests](../../tests/BeachBuddy.IntegrationTests/DataRouteTests.cs) check first-name ordering, nested scores, isolated profile updates and inventory writes. A single-user read currently returns an empty scores collection even when the list includes a score. The existing Android registration test also checks duplicate submission, invalid input and device listing. Inventory tests use a same-named Beach List request to ensure the two resources stay separate.
+
 ## Unit test isolation
 
 The `Test` configuration compiles the API as an optimized, non-publishable library. It excludes the local configuration class and JSON content. A [test-only replacement](../../tests/Build/DisabledApiKeys.cs) throws on provider credential access. Keep local settings and production records out of tests and artifacts.
