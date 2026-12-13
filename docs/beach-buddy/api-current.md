@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Notification map](messaging.md) · [Proposed successor](api-next.md)
 
-**Confirmed from source** — 28 actions under `/api` and one form webhook. Static file middleware is separate. No version prefix, generated contract or controller authorization policies were found. These are descriptions for review. No endpoint was invoked.
+**Source inventory** — 28 actions under `/api` and one form webhook. Static file middleware is separate. No version prefix, generated contract or controller authorization policies were found. The [isolated contract tests](testing.md#android-http-contracts) exercise the eight Android operations using synthetic requests. The route table also includes actions reviewed only in source. Live service behavior remains unverified.
 
 **Access** — `Startup.cs:107–146` checks the shared `AppToken` header, returning 401 text when missing or unequal. It exempts the exact SMS path. The same check protects images under `/StaticFiles`. No credential values are needed to read this contract. Both apps also attach the header to profile images.
 

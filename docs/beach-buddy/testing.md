@@ -44,6 +44,12 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 `ApiHost` uses ASP.NET Core TestServer with the real `Startup.Configure` middleware, controllers, mapping profiles and repository. It skips the production entry point and service registration. The test build generates a temporary header value. The host registers no worker, intercepts notifications and rejects unexpected dependencies. `EnsureCreated` uses the entity model with the seed-only model override replaced by synthetic fixtures. This checks relational behavior without applying historical migrations or loading personal seed records.
 
+## Android HTTP contracts
+
+[AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.
+
+The suite rejects missing and incorrect headers on all eight routes and checks stored state, notifications and reminders. The existing middleware returns a text 401. A second client confirms completed items disappear from the open list, which the server orders oldest first. These are in-process HTTP checks with synthetic provider values. They do not run the Android UI or confirm actual delivery.
+
 ## Unit test isolation
 
 The `Test` configuration compiles the API as an optimized, non-publishable library. It excludes the local configuration class and JSON content. A [test-only replacement](../../tests/Build/DisabledApiKeys.cs) throws on provider credential access. Keep local settings and production records out of tests and artifacts.
@@ -117,4 +123,4 @@ dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~Requ
 
 The tests use the real request mappings and synthetic items. They check new UTC timestamps against the interval around the call and use a fixed earlier time to detect changes on repeat completion. A missing requester or item uses an unknown nonempty ID. Empty IDs have [separate behavior under review](https://github.com/akm0012/BeachBuddy_API/issues/21).
 
-Two observations describe the current controller while product decisions remain open. Reopening keeps the [previous completion time](https://github.com/akm0012/BeachBuddy_API/issues/23). Every successful update requests a [data-only completion event](https://github.com/akm0012/BeachBuddy_API/issues/24), including edits, retries and reopening. Creation and deletion through this controller request no notification. The [SMS paths](messaging.md) differ. Database ordering and serialized responses belong to the [HTTP contract suite](https://github.com/akm0012/BeachBuddy_API/issues/14).
+Two observations describe the current controller while product decisions remain open. Reopening keeps the [previous completion time](https://github.com/akm0012/BeachBuddy_API/issues/23). Every successful update requests a [data-only completion event](https://github.com/akm0012/BeachBuddy_API/issues/24), including edits, retries and reopening. Creation and deletion through this controller request no notification. The [SMS paths](messaging.md) differ. See [Android HTTP contracts](#android-http-contracts) for database ordering and serialized responses.
