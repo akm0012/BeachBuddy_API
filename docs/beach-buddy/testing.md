@@ -55,6 +55,10 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
 
+## Score writes
+
+The [score cases](../../tests/BeachBuddy.UnitTests/Controllers/ScoresControllerTests.cs) cover G3–G6 at the controller boundary. A new game adds a zero-win row for each synthetic member. Submitting five twice leaves five wins and requests two silent refreshes. A failed notification propagates to the caller after the repository save. The tests record this ordering without defining a retry policy. The response text for negative counts is tracked in [#18](https://github.com/akm0012/BeachBuddy_API/issues/18).
+
 ## Beach List writes
 
 Run the [requested item controller tests](../../tests/BeachBuddy.UnitTests/Controllers/RequestedItemControllerTests.cs) for the write paths behind [L1–L4 and P3](parity.md).
