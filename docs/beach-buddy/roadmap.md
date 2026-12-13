@@ -4,7 +4,7 @@
 
 **Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. The technical design and implementation sequence remain proposals. No application, infrastructure, database or provider changes have been made.
 
-**Suggested next task** — Review the .NET access controls, deployment assumptions and test isolation described in the [risk register](risks.md). The source review did not verify the running system.
+**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) tracks characterization tests before refactoring. Start with [the isolated test project and fixtures](https://github.com/akm0012/BeachBuddy_API/issues/6). Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
 **Release focus** — Ship the iPhone Beach List alongside the shared Android tablet. Prove the same request works on both before building additional screens. Android V2 remains a reference. Full mobile parity is a longer-term goal. iPad, Android TV and Apple TV are deferred.
 
@@ -74,4 +74,4 @@ Build the full iPhone dashboard and iPad layout when prioritized. Assess Android
 
 ## Handoff between chats
 
-Update the status and suggested next task at the top of this document after each milestone. Record the relevant revisions, checks actually run, pending migrations and blockers. For the first .NET review, capture a sanitized topology, route-policy matrix, isolated test plan and credential-remediation sequence. Keep live configuration changes and provider retirement separate from the review.
+At each milestone, update the phase summary and link the next milestone here. Keep task status, checks and blockers on the [issues and linked PRs](decisions/0004-github-issues.md). Record revisions and pending migrations in the release plan. For the first .NET review, capture a sanitized topology, route-policy matrix, isolated test plan and credential-remediation sequence. Keep live configuration changes and provider retirement separate from the review.

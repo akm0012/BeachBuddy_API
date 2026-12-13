@@ -24,6 +24,8 @@
 
 **13 · Code review** — [0003 · GitHub pull requests](decisions/0003-pull-request-workflow.md) records Andrew’s preference to review and merge new code himself unless he explicitly delegates the merge for a task.
 
+**14 · Work tracking** — [0004 · GitHub Issues](decisions/0004-github-issues.md) puts tasks, defects, acceptance criteria and progress in the owning repository. The handbook retains shared decisions and release direction.
+
 ## Remaining decisions and proposed defaults
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |

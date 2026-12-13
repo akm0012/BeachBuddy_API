@@ -9,7 +9,10 @@ Read [the handbook](docs/beach-buddy/index.md) and [roadmap](docs/beach-buddy/ro
 - Trace changes through controller, validation, mapping, repository, database and notification side effects. Check both HTTP and legacy SMS paths while they coexist. Preserve compatibility or document an explicit migration.
 - Keep the handbook, fixtures and decision register current. Report tests run, limitations, client impact and rollout requirements. Infrastructure changes, external messaging and provider retirement require a separately authorized task.
 
-## GitHub pull requests
+## GitHub Issues and pull requests
+
+- Track actionable work in the owning repository’s GitHub Issues. Check open and closed issues first. Use `$create-issue` for authorized new tasks or bugs. Include observable acceptance criteria, dependencies, labels and the relevant milestone. Keep sensitive findings private. Follow the [tracking decision](docs/beach-buddy/decisions/0004-github-issues.md).
+- For tracked work, include the issue number in the topic branch when practical. In `$open-pr`, use `--closes NUMBER` only when merging into the default branch completes the issue. Use `--refs NUMBER` for partial work or a bug a test documents but leaves unresolved. Small changes can go directly to a PR.
 
 - Verify and target the GitHub default branch (currently `master`) unless Andrew names another branch. Start new code on a focused `codex/<topic>` branch from the up-to-date target, or reuse the branch for this task. Keep unrelated edits out of the commit.
 - Run the relevant checks and push the topic branch. Use `$open-pr` and its current template to open a GitHub PR ready for review, or update the existing PR. Share its link, changes, test results and any gaps. Leave review, approval and merge to Andrew. Do not push directly to the target or enable auto-merge by default.

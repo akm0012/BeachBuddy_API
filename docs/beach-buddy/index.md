@@ -19,6 +19,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | What is decided and what can start? | [Decision register](decisions.md) and [roadmap](roadmap.md) |
 | Where do shared updates belong? | [Handbook ownership and handoff](decisions/0002-shared-handbook.md) |
 | Which branch should I target and who merges? | [GitHub pull request workflow](decisions/0003-pull-request-workflow.md) |
+| Where do I find current tasks and bugs? | [Tracking decision](decisions/0004-github-issues.md) and [API issues](https://github.com/akm0012/BeachBuddy_API/issues) |
 
 ## Evidence and boundaries at discovery
 
@@ -45,6 +46,6 @@ The owner reports a home Mac mini and “grok.” Android points to ngrok in V2�
 2. Compare the relevant baseline and local modifications with current files. Inspect only affected modules and their consumers. Preserve local changes. Maintain a short baseline note after verified releases, including client and API revisions and unresolved failures.
 3. Use the stable feature IDs in [parity](parity.md) for work items and tests. Keep original behavior visible. Add a verification date, build and test reference when a row moves from static evidence to verified. Track iPhone coverage separately once started. Deferred TV and iPad work does not block V1.
 4. For a contract change update the current contract, versioned OpenAPI and sanitized shared examples when they exist. Include rollout order and old-client support. Record material decisions in `decisions/NNNN-short-name.md`, link from [decisions](decisions.md), and mark replaced decisions as superseded.
-5. At handoff record the completed phase, verification actually run, pending migrations and next safe task in [roadmap](roadmap.md). Link related changes across repositories. Avoid duplicating the shared handbook in each client.
+5. At handoff keep task status, verification and dependencies on the linked issues and PRs. Update the [roadmap](roadmap.md) when a phase, rollout order or migration decision changes. Link related changes across repositories. Avoid duplicating the shared handbook in each client.
 
 The source baseline had no OpenAPI file or shared fixtures. The [decision register](decisions.md) separates accepted choices from open questions. The proposed API and architecture describe possible future work. Check the current code and contract before relying on any proposed behavior.
