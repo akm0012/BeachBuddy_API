@@ -16,7 +16,15 @@ Run a single case with a name filter.
 dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~UpdateScore_UnknownScore'
 ```
 
-Use `dotnet --list-sdks` and `dotnet --list-runtimes` if a framework is missing. If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. See [runtime risk R6](risks.md) for the separate upgrade.
+Use `dotnet --list-sdks` and `dotnet --list-runtimes` if a framework is missing. With a separate SDK installation, xUnit discovery can fail if the child process finds a different runtime. On macOS or Linux, select your SDK directory for the current shell before running the commands above. Adjust the example directory to match your installation.
+
+```sh
+export DOTNET_ROOT="$HOME/.dotnet/beachbuddy-8"
+export PATH="$DOTNET_ROOT:$PATH"
+dotnet --version
+```
+
+If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. See [runtime risk R6](risks.md) for the separate upgrade.
 
 ## Isolation
 
