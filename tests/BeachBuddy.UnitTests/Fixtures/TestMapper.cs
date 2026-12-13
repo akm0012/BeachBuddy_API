@@ -10,5 +10,6 @@ internal static class TestMapper
         config.AddProfile<ScoreProfile>();
         config.AddProfile<RequestedItemProfile>();
         config.AddProfile<UserProfile>();
+        config.AddProfile<UvProfile>();
     }).CreateMapper();
 }

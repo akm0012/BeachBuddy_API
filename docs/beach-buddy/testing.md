@@ -55,6 +55,12 @@ The [workflow](../../.github/workflows/api-tests.yml) runs on PRs to `master` an
 
 The unit suite covers Beach List writes, absolute score updates and an unknown reminder recipient. It verifies controller results, repository calls and notification intent. SQL persistence, routing, model binding, serialized Android responses and delivery require separate checks. Add a separate integration job under [#16](https://github.com/akm0012/BeachBuddy_API/issues/16) after [#13](https://github.com/akm0012/BeachBuddy_API/issues/13) provides a safe HTTP host and disposable SQL Server.
 
+## Dashboard, weather and UV
+
+[DashboardWeatherTests](../../tests/BeachBuddy.UnitTests/Controllers/DashboardWeatherTests.cs) use a fixed forecast, six synthetic profiles and substitute provider results. The dashboard flattens UV fields while the UV action returns a wrapper. The weather model keeps Unix seconds. The beach conditions and UV actions return different value types from their declared generic results.
+
+The API calculation cases characterize the existing numbers only. Android's separate cloud adjustment and fixed inputs remain unchanged. [Input edge cases](https://github.com/akm0012/BeachBuddy_API/issues/32) and [partial dashboard failures](https://github.com/akm0012/BeachBuddy_API/issues/33) await decisions. No provider requests or real-world readings are needed.
+
 ## Notification requests
 
 [NotificationServiceTests](../../tests/BeachBuddy.UnitTests/Services/NotificationServiceTests.cs) build the actual multicast message, then replace the SDK send with an in-memory transport. These cases check every registered synthetic destination, an empty registry and mixed outcomes. Only unregistered entries are removed. A partial result returns normally. A thrown notification failure after a score save reaches the controller caller.
