@@ -33,7 +33,7 @@
 ## Focus for the follow-up .NET review
 
 1. Confirm the running revision, network boundary, photo path, database topology, restore procedure and actual consumers without collecting secret values. Establish a reproducible test host with network fakes before starting the app.
-2. Add an six-member authorization matrix and integration tests using disposable SQL Server. Check SQL constraints, generated migrations, current schema drift and production-safe configuration. No live reset as a test.
+2. Extend the disposable SQL Server tests with a six-member authorization matrix when identity is implemented. Check SQL constraints, generated migrations, current schema drift and production-safe configuration. No live reset as a test.
 3. Walk request creation, game adjustment and reminder processing end to end. Review DI lifetimes, cancellation, transaction scope, retry semantics, query shape, indexes, bounded reads, timestamps and multi-instance correctness.
 4. Review API versioning, Problem Details, OpenAPI accuracy, secure telemetry, readiness and release automation. Only remove old code after usage checks, including legacy inventory, HTML parser, unused increment validation and configuration paths.
-5. Establish CI checks for tests, migration review, sensitive data, outdated packages and image contents. No API test project or tracked API pipeline was found. Presence of an old Android workflow is not evidence of passing tests.
+5. The [API test workflow](testing.md#reproduce-ci-and-collect-coverage) runs unit and SQL Server checks on pull requests. Migration review, sensitive data, outdated packages and image contents still need separate checks. The API workflow does not verify the Android build.
