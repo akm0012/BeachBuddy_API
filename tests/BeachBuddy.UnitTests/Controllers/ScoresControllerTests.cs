@@ -73,6 +73,9 @@ public class ScoresControllerTests
         repository.Received(1).UpdateScore(score);
         await repository.Received(1).Save();
         savedWins.ShouldBe(wins);
-        notifications.Requests.ShouldHaveSingleItem().ShouldBe((NotificationType.ScoreUpdated, true));
+        var notification = notifications.Requests.ShouldHaveSingleItem();
+        notification.Type.ShouldBe(NotificationType.ScoreUpdated);
+        notification.DataOnly.ShouldBeTrue();
+        notification.ItemId.ShouldBeNull();
     }
 }
