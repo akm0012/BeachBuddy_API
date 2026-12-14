@@ -99,10 +99,6 @@ For other failures, handle `httpError` or an unfamiliar code by status. Retry on
 
 Try [the Postman examples](local-api.md#review-v2-responses) with the isolated host. Its route restrictions run before the API pipeline. An unlisted local path is blocked there. Use the saved missing-resource request to see a V2 404.
 
-## Recommendations for later issues
+## V2 OpenAPI
 
-### [#58](https://github.com/akm0012/BeachBuddy_API/issues/58) · Offline OpenAPI
-
-- Evaluate [ASP.NET Core 10’s OpenAPI generator](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0) in the isolated host. Its normal build-time export launches the app entry point, which can run migrations and start a timer here.
-- Use the default test host without the probe. Include only V2 actions from the API assembly and compare exported method/path pairs against the actual V2 routes. Expect an empty path set until a real resource lands. Use a separate synthetic document to exercise validation in the meantime.
-- Pin OpenAPI 3.1 and check nullable fields with both mobile clients. Verify operation IDs, security, headers, response codes, references and [examples against schemas](https://openapi-schema-validator.readthedocs.io/en/latest/validation.html). Include a deliberately mismatched example as a negative test. Generate twice for a byte comparison, then publish the validated JSON from CI with the same command developers run locally. No public docs route is needed.
+[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes shared bearer access and Problem Details. Its path list stays empty until a production V2 action ships. The production host exposes no documentation routes.

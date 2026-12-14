@@ -2,7 +2,7 @@
 
 [Beach Buddy handbook](docs/beach-buddy/index.md) · [V1 overview](docs/beach-buddy/README.md) · [Decisions](docs/beach-buddy/decisions.md) · [Roadmap](docs/beach-buddy/roadmap.md)
 
-**Local API** · Run `./run-local.sh` with the pinned .NET 10 SDK, then [import the Postman collection and local environment](docs/beach-buddy/local-api.md). The disposable server listens at [http://localhost:30092](http://localhost:30092). Skip the application setup below.
+**Local API** · Run `./run-local.sh` with the pinned .NET 10 SDK, then [import the Postman collection and local environment](docs/beach-buddy/local-api.md). The disposable server listens at [http://localhost:30092](http://localhost:30092). Browse [Scalar](http://localhost:30092/docs) or [export the V2 OpenAPI contract](docs/beach-buddy/openapi.md). Skip the application setup below.
 
 **Unit tests** · Install the [.NET 10 SDK pinned in global.json](global.json) and run `dotnet test tests/BeachBuddy.UnitTests -c Test` from the repository root. Skip the application setup below. See the [testing guide](docs/beach-buddy/testing.md) for SDK selection, isolation and coverage.
 

@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using BeachBuddy.IntegrationTests.V2;
 using BeachBuddy.Local;
+using BeachBuddy.Local.OpenApi;
 using static System.Net.HttpStatusCode;
 
 namespace BeachBuddy.IntegrationTests;
@@ -99,6 +101,57 @@ public class LocalApiTests
         client.DefaultRequestHeaders.Host = "other.invalid";
         using var wrongHost = await client.GetAsync(probe, Cancellation);
         wrongHost.StatusCode.ShouldBe(BadRequest);
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Documentation_LoopbackOnly_ServesScalarAndTheOfflineContract()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        using var entry = await client.GetAsync("/docs", Cancellation);
+        entry.StatusCode.ShouldBe(Redirect);
+        var destination = new Uri(entry.RequestMessage!.RequestUri!, entry.Headers.Location!);
+        destination.ShouldBe(new Uri(api.Address, "/docs/"));
+        var html = await client.GetStringAsync(destination, Cancellation);
+        html.ShouldContain("Beach Buddy API V2");
+        html.ShouldContain("openapi/v2.json");
+        html.ShouldContain("\"showDeveloperTools\":\"never\"");
+        html.ShouldNotContain("https://");
+        foreach (var asset in new[] { "scalar.js", "scalar.aspnetcore.js" })
+        {
+            html.ShouldContain(asset);
+            using var script = await client.GetAsync("/docs/" + asset, HttpCompletionOption.ResponseHeadersRead, Cancellation);
+            script.StatusCode.ShouldBe(OK);
+            script.Content.Headers.ContentType!.MediaType.ShouldBe("text/javascript");
+        }
+
+        using var contract = await client.GetAsync("/openapi/v2.json", Cancellation);
+        contract.StatusCode.ShouldBe(OK);
+        contract.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
+        var json = await contract.Content.ReadAsStringAsync(Cancellation);
+        json.ShouldBe(await V2Contract.GenerateAsync());
+
+        // The two reusable examples must match the real access policy, apart from its fresh error ID.
+        var responses = JsonNode.Parse(json)!["components"]!["responses"]!;
+        foreach (var status in new[] { "Unauthorized", "Forbidden" })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v2/smoke");
+            if (status == "Forbidden") request.Headers.Add("X-Local-Caller", "denied");
+            using var error = await client.SendAsync(request, Cancellation);
+            var actual = await error.Content.ReadFromJsonAsync<JsonObject>(Cancellation);
+            var expected = responses[status]!["content"]!["application/problem+json"]!["example"]!;
+            actual!["correlationId"] = expected["correlationId"]!.ToString();
+            JsonNode.DeepEquals(actual, expected).ShouldBeTrue();
+        }
+
+        using var extra = await client.GetAsync("/docs/other", Cancellation);
+        extra.StatusCode.ShouldBe(NotFound);
+        using var post = await client.PostAsync("/openapi/v2.json", null, Cancellation);
+        post.StatusCode.ShouldBe(NotFound);
+        client.DefaultRequestHeaders.Host = "other.invalid";
+        using var rejected = await client.GetAsync("/docs/", Cancellation);
+        rejected.StatusCode.ShouldBe(BadRequest);
         api.UnexpectedCalls.ShouldBe(0);
     }
 
