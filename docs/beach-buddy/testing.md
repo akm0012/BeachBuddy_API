@@ -133,7 +133,7 @@ The [event map](messaging.md) spans three suites. The controller and SMS tests c
 | Help, status, errors | Reply content using synthetic status data |
 | Balance | Deferred because it only formats a provider-specific account resource and has no application state transition |
 
-Tests marked `Behavior=Legacy` record the current [blank-message exception](https://github.com/akm0012/BeachBuddy_API/issues/28) and [negative score after a decrement](https://github.com/akm0012/BeachBuddy_API/issues/29) pending review. Update these observations when the decisions are implemented.
+Tests marked `Behavior=Legacy` capture the blank-message exception and negative score after a decrement. [Decision 0006](decisions/0006-api-review.md#legacy-sms) leaves blank SMS handling alone. Replace the negative-total observation with zero-floor regression cases when [#47](https://github.com/akm0012/BeachBuddy_API/issues/47) is implemented.
 
 ## Sunscreen reminders
 
@@ -151,6 +151,6 @@ Run the [requested item controller tests](../../tests/BeachBuddy.UnitTests/Contr
 dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~RequestedItemControllerTests'
 ```
 
-The tests use the real request mappings and synthetic items. They check new UTC timestamps against the interval around the call and use a fixed earlier time to detect changes on repeat completion. A missing requester or item uses an unknown nonempty ID. Empty IDs have [separate behavior under review](https://github.com/akm0012/BeachBuddy_API/issues/21).
+The tests use the real request mappings and synthetic items. They check new UTC timestamps against the interval around the call and use a fixed earlier time to detect changes on repeat completion. A missing requester or item uses an unknown nonempty ID. [Decision 0006](decisions/0006-api-review.md#identifier-handling) separates repository cleanup from HTTP validation of empty IDs.
 
-Two observations describe the current controller while product decisions remain open. Reopening keeps the [previous completion time](https://github.com/akm0012/BeachBuddy_API/issues/23). Every successful update requests a [data-only completion event](https://github.com/akm0012/BeachBuddy_API/issues/24), including edits, retries and reopening. Creation and deletion through this controller request no notification. The [SMS paths](messaging.md) differ. See [Android HTTP contracts](#android-http-contracts) for database ordering and serialized responses.
+Reopening currently keeps the [previous completion time](https://github.com/akm0012/BeachBuddy_API/issues/23). Every successful update currently requests a data-only completion event, including edits, retries and reopening. [Decision 0006](decisions/0006-api-review.md#beach-list) calls for suppressing unchanged writes and refreshes in [#45](https://github.com/akm0012/BeachBuddy_API/issues/45). Creation and deletion through this controller request no notification. The [SMS paths](messaging.md) differ. See [Android HTTP contracts](#android-http-contracts) for database ordering and serialized responses.

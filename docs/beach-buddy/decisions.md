@@ -26,6 +26,10 @@
 
 **14 · Work tracking** — [0004 · GitHub Issues](decisions/0004-github-issues.md) puts tasks, defects, acceptance criteria and progress in the owning repository. The handbook retains shared decisions and release direction.
 
+## API review decisions
+
+[0006 · API input and update decisions](decisions/0006-api-review.md) records Beach List name validation and refresh rules, legacy SMS handling, GUID lookups and coordinate validation. Reopening and the exposure endpoint’s response to nonpositive UV remain under discussion.
+
 ## Remaining decisions and proposed defaults
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |
