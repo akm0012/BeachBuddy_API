@@ -25,7 +25,8 @@ namespace BeachBuddy.IntegrationTests;
 
 internal sealed class ApiHost : IAsyncDisposable
 {
-    private readonly TestServer server;
+    private readonly IHost application;
+    private TestServer Server => application.GetTestServer();
     private readonly SqliteConnection? memory;
     public User[] Members { get; } = TestRoster.Create();
     public TestProviders Providers { get; } = new();
@@ -37,11 +38,22 @@ internal sealed class ApiHost : IAsyncDisposable
         memory = connection;
         // Startup.Configure uses this static file root. Keep it empty in the test output.
         Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "MyStaticFiles"));
-        var builder = new WebHostBuilder()
+        // Set up the web environment before AddControllers discovers the API assembly.
+        application = new HostBuilder()
             .UseEnvironment("Testing")
             .UseContentRoot(AppContext.BaseDirectory)
-            .ConfigureAppConfiguration((_, config) => config.Sources.Clear())
-            .ConfigureServices(services =>
+            .ConfigureWebHost(web => web
+                .UseTestServer()
+                .Configure(app =>
+                {
+                    var env = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>();
+                    var startup = new Startup(new ConfigurationBuilder().Build(), env);
+                    startup.Configure(app, env, NullLogger<Startup>.Instance);
+                })
+                // Configure selects the test assembly. Restore the API's normal MVC discovery root.
+                .UseSetting(WebHostDefaults.ApplicationKey, typeof(Startup).Assembly.GetName().Name),
+                options => options.SuppressEnvironmentConfiguration = true)
+            .ConfigureServices((_, services) =>
             {
                 var mvc = services.AddControllers();
                 services.AddApiV2();
@@ -68,15 +80,7 @@ internal sealed class ApiHost : IAsyncDisposable
                 services.AddSingleton<ITwilioService>(_ => throw Providers.Unexpected());
                 services.AddSingleton<IHttpClientFactory>(_ => throw Providers.Unexpected());
             })
-            .Configure(app =>
-            {
-                var env = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>();
-                var startup = new Startup(new ConfigurationBuilder().Build(), env);
-                startup.Configure(app, env, NullLogger<Startup>.Instance);
-            })
-            // Configure selects the test assembly. Restore the API's normal MVC discovery root.
-            .UseSetting(WebHostDefaults.ApplicationKey, typeof(Startup).Assembly.GetName().Name);
-        server = new TestServer(builder);
+            .Start();
         Client = NewClient();
     }
 
@@ -104,27 +108,27 @@ internal sealed class ApiHost : IAsyncDisposable
         catch
         {
             host.Client.Dispose();
-            host.server.Dispose();
+            host.application.Dispose();
             throw;
         }
     }
 
     public HttpClient NewClient(bool authorized = true)
     {
-        var client = server.CreateClient();
+        var client = Server.CreateClient();
         if (authorized) client.DefaultRequestHeaders.Add("AppToken", APIKeys.AppSecretHeader);
         return client;
     }
 
     public HttpClient NewClient(ClaimsPrincipal principal) =>
-        new(server.CreateHandler(context => context.User = principal)) { BaseAddress = server.BaseAddress };
+        new(Server.CreateHandler(context => context.User = principal)) { BaseAddress = Server.BaseAddress };
 
     public IEnumerable<RouteEndpoint> Routes =>
-        server.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
+        application.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
 
     public async Task<T> WithDatabase<T>(Func<BeachBuddyContext, Task<T>> query)
     {
-        await using var scope = server.Services.CreateAsyncScope();
+        await using var scope = application.Services.CreateAsyncScope();
         return await query(scope.ServiceProvider.GetRequiredService<BeachBuddyContext>());
     }
 
@@ -134,12 +138,12 @@ internal sealed class ApiHost : IAsyncDisposable
         return await db.SaveChangesAsync();
     });
 
-    public bool HasTimer => server.Services.GetServices<IHostedService>().Any(s => s is TimedHostedService);
+    public bool HasTimer => application.Services.GetServices<IHostedService>().Any(s => s is TimedHostedService);
 
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        server.Dispose();
+        application.Dispose();
         if (memory != null) await memory.DisposeAsync();
         Providers.UnexpectedCalls.ShouldBe(0);
     }

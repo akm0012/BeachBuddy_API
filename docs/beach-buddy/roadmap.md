@@ -19,7 +19,8 @@
 **Depends on** authorization for the relevant code or operational work.
 
 - **Completed** — [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72) reserves `/api/v2` and verifies access on the isolated HTTP host. No production V2 actions ship yet.
-- **Next** — Review the [.NET 10 upgrade plan](dotnet-10-plan.md), then upgrade the API, tests and CI. Build the [local API and Postman environment](decisions/0009-upgrade-and-local-review.md#proposed-local-session) before response conventions and offline OpenAPI. Verify [fresh database initialization with the original seeds](dotnet-10-plan.md#4-separate-verification-before-rollout) separately before rollout.
+- **Build and tests** — The [API, test suites and CI now target .NET 10](dotnet-10-plan.md). Verify [fresh database initialization with the original seeds](dotnet-10-plan.md#4-separate-verification-before-rollout) separately before rollout.
+- **Next** — Build the [isolated local API](https://github.com/akm0012/BeachBuddy_API/issues/75) and [Postman workflow](decisions/0009-upgrade-and-local-review.md#proposed-local-session) before response conventions and offline OpenAPI.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.

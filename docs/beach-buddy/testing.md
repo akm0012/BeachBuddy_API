@@ -2,11 +2,11 @@
 
 [Handbook](index.md) · [Current HTTP contract](api-current.md) · [Messaging](messaging.md) · [Testing milestone](https://github.com/akm0012/BeachBuddy_API/milestone/1)
 
-**Planning ahead** — See the [.NET 10 upgrade plan](dotnet-10-plan.md) and [proposed local Postman session](decisions/0009-upgrade-and-local-review.md#proposed-local-session). The current test server is in-process only. The commands below still use .NET 8.
+**Local HTTP testing** — The current test server is in-process only. See the [.NET 10 upgrade record](dotnet-10-plan.md) and [proposed local Postman session](decisions/0009-upgrade-and-local-review.md#proposed-local-session).
 
 ## Run the unit suite
 
-From the repository root, use the .NET 8 SDK with the ASP.NET Core 8 runtime. CI uses SDK 8.0.428 to match the current API target. Package restore requires NuGet access. Unit tests need no application configuration, credentials, running host, Docker or database.
+Install [SDK 10.0.405](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) with the .NET and ASP.NET Core 10 runtimes. The CLI and GitHub Actions both read [global.json](../../global.json). Run from the repository root and check that `dotnet --version` reports the exact pin. Package restore requires NuGet access. Unit tests need no application configuration, credentials, running host, Docker or database.
 
 ```sh
 dotnet test tests/BeachBuddy.UnitTests -c Test
@@ -18,15 +18,15 @@ Run a single case with a name filter.
 dotnet test tests/BeachBuddy.UnitTests -c Test --filter 'FullyQualifiedName~UpdateScore_UnknownScore'
 ```
 
-Use `dotnet --list-sdks` and `dotnet --list-runtimes` if a framework is missing. With a separate SDK installation, xUnit discovery can fail if the child process finds a different runtime. On macOS or Linux, select your SDK directory for the current shell before running the commands above. Adjust the example directory to match your installation.
+If the SDK is missing, use `dotnet --list-sdks` and `dotnet --list-runtimes` to check the active installation. On macOS or Linux, if you installed the SDK separately, select it for the current shell before testing. Adjust the example directory to match your installation. Setting both variables keeps the CLI and xUnit child process on the same runtime.
 
 ```sh
-export DOTNET_ROOT="$HOME/.dotnet/beachbuddy-8"
+export DOTNET_ROOT="$HOME/.dotnet/beachbuddy-10"
 export PATH="$DOTNET_ROOT:$PATH"
 dotnet --version
 ```
 
-If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. See [runtime risk R6](risks.md) for the separate upgrade.
+If you see a missing application configuration class, check that you selected `-c Test`. Debug and Release still use the application setup described in the README. If discovery fails, restore the solution and retry without `--no-build` or a filter. Both test projects use the VSTest adapter and `xunit.v3.mtp-off` to keep the [Coverlet collector](../../tests/coverage.runsettings) and TRX reporting on the same runner.
 
 ## HTTP integration suite
 

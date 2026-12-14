@@ -1,35 +1,47 @@
-# .NET 10 upgrade plan
+# .NET 10 upgrade record
 
-**Proposed · 14 December 2026** · [Upgrade order and Postman review](decisions/0009-upgrade-and-local-review.md) · [Current test commands](testing.md) · [Risk register](risks.md)
+**14 December 2026** · [Upgrade order and Postman review](decisions/0009-upgrade-and-local-review.md) · [Test commands](testing.md) · [Risk register](risks.md)
 
-The first implementation PR would cover [#73 · API, tests and CI](https://github.com/akm0012/BeachBuddy_API/issues/73). Its goal is a reproducible, credential-free `Test` build on .NET 10 LTS with the same observable behavior. Keep the review independent of new endpoints, dependency rewrites, schema changes, provider retirement and deployment.
+[#73 · API, tests and CI](https://github.com/akm0012/BeachBuddy_API/issues/73) moves the isolated `Test` build to .NET 10 LTS. The application’s controllers, startup code, schema and messaging behavior are unchanged. No Android V3 or SwiftUI changes are required.
 
-## 1. Establish the comparison
+## 1. Reproduce the comparison
 
-Start from the latest default branch. The [last .NET 8 run for the V2 boundary](https://github.com/akm0012/BeachBuddy_API/actions/runs/49307992481) passed **86 unit tests and 22 HTTP tests** with disposable SQL Server. The same 22 HTTP cases passed locally with SQLite. Combined unit and SQL Server coverage was 939 of 1,534 API lines (61.21%). Use this as a comparison, with no coverage threshold.
+Use [the .NET 8 baseline](https://github.com/akm0012/BeachBuddy_API/commit/bdb59ddaa15a3c620fc4fe78fd4b20e2168258dc) and the upgrade revision in separate clean directories. Run the [isolated build and coverage commands](testing.md#reproduce-ci-and-collect-coverage) on each, then repeat the HTTP suite with in-memory SQLite. Use the matching SDK for each revision. The [last baseline PR check](https://github.com/akm0012/BeachBuddy_API/actions/runs/49330800629) also used disposable SQL Server.
 
-- Reproduce the [isolated build and test commands](testing.md#reproduce-ci-and-collect-coverage) on the starting revision. Record SDK and runtime versions, direct and transitive packages, existing diagnostics, discovered test names and results. Distinguish a new warning from an existing one.
-- Review the [.NET 9](https://learn.microsoft.com/en-us/dotnet/core/compatibility/9.0) and [.NET 10](https://learn.microsoft.com/en-us/dotnet/core/compatibility/10.0) changes for the direct upgrade from 8 to 10. Check routing, serialization, hosting, validation and SQL translation.
+## 2. SDK and package inventory
 
-## 2. Change the build as one unit
-
-| Surface | Current | Proposed change |
+| Surface | Before | After |
 |---|---|---|
-| SDK and [workflow](../../.github/workflows/api-tests.yml) | CI selects 8.0.428 and writes a temporary SDK pin. | Choose the current [stable .NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) at implementation time. Commit one [global.json](https://learn.microsoft.com/en-us/dotnet/core/tools/global-json) pin and have CI install from it. Remove the generated pin. Confirm the selected SDK on macOS and Linux. |
-| [API](../../BeachBuddy/BeachBuddy.csproj), [unit](../../tests/BeachBuddy.UnitTests/BeachBuddy.UnitTests.csproj) and [HTTP](../../tests/BeachBuddy.IntegrationTests/BeachBuddy.IntegrationTests.csproj) projects | API declares `netcoreapp8.0`. Both suites use `net8.0`. | Target `net10.0` throughout. Keep the solution’s `Test` configuration, credential stub, JSON exclusion and non-publishable API library. Keep both test references on that configuration. |
-| Database | EF Core, SQL Server, Tools and SQLite 8.0.4 | Choose one compatible serviced [EF Core 10](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/whatsnew) patch across the four packages. Review [provider changes](https://learn.microsoft.com/en-us/ef/core/what-is-new/ef-core-10.0/breaking-changes). Keep SQL Server 2022 as the disposable comparison engine. |
-| HTTP tests and coverage | ASP.NET Core TestHost 8.0.34 with xUnit, VSTest and Coverlet | Align TestHost with ASP.NET Core 10. Check the [WebHostBuilder diagnostic](https://learn.microsoft.com/en-us/dotnet/core/compatibility/aspnet-core/10/webhostbuilder-deprecated) in `ApiHost`. Keep [VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test), the test adapter, runsettings and artifact formats unless verification shows an incompatibility. |
+| SDK and shared runtimes | SDK 8.0.428, .NET and ASP.NET Core 8.0.34 | SDK 10.0.405, .NET and ASP.NET Core 10.0.16 |
+| [API](../../BeachBuddy/BeachBuddy.csproj), [unit](../../tests/BeachBuddy.UnitTests/BeachBuddy.UnitTests.csproj) and [HTTP](../../tests/BeachBuddy.IntegrationTests/BeachBuddy.IntegrationTests.csproj) projects | API declared `netcoreapp8.0`, tests `net8.0` | All target `net10.0`. Both suites reference the ASP.NET Core shared framework explicitly. |
+| EF Core, SQL Server, Tools and test SQLite | 8.0.4 | 10.0.16 throughout. Tools stay private to the API project. |
+| Transitive SQL dependencies | SqlClient 5.1.5, Microsoft.Data.Sqlite.Core 8.0.4 | SqlClient 6.1.8, Microsoft.Data.Sqlite.Core 10.0.16 |
+| Newtonsoft.Json | 13.0.3 | 13.0.4 to satisfy EF Core Design through Tools |
+| ASP.NET Core TestHost | 8.0.34 | 10.0.16 with the generic host and in-process TestServer |
+| xUnit v3 | `xunit.v3` 4.0.4 | [`xunit.v3.mtp-off` 4.0.4](https://www.nuget.org/packages/xunit.v3.mtp-off/4.0.4) |
 
-Review the resolved graph for AutoMapper registration, Newtonsoft.Json, Firebase Admin, Twilio, SQL client, test packages and Testcontainers. Expect [transitive NuGet auditing](https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/nugetaudit-transitive-packages). Record why each additional update is needed. Handle sensitive findings privately. Avoid blanket warning suppression or unrelated library changes.
+[The workflow](../../.github/workflows/api-tests.yml) installs the exact SDK selected by [global.json](../../global.json). Update that pin and the [local prerequisites](testing.md#run-the-unit-suite) together when servicing the SDK. The Test configuration still builds a non-publishable API library with the credential stub and no application JSON.
 
-## 3. Prove the upgrade
+On .NET 10 the default xUnit package pulled in a Microsoft.Testing.Platform target that rejected the VSTest invocation. The VSTest-only variant retains the existing filters, TRX logger and Coverlet runsettings. Test SDK 18.13.0, Visual Studio adapter 4.0.2, Coverlet 8.0.1, Testcontainers 4.17.0, Shouldly 4.3.0 and NSubstitute 6.2.0 are unchanged.
 
-1. **Clean build.** Restore the solution, build with `-c Test --no-restore` and run both suites with the selected SDK. Use a clean checkout without private settings. Run HTTP tests once with in-memory SQLite and once with disposable SQL Server. Never start the normal entry point.
-2. **Compare behavior.** Check discovery and results against the baseline, including Android response shapes, score and Beach List persistence, reminder behavior, SMS logic and simulated delivery. Verify V2 JSON, the exact 401 message and challenge, 403, legacy separation and absence of probe routes in the default host. Investigate lost tests, new warnings or changed SQL results.
-3. **Check the PR workflow.** Require green unit and SQL Server jobs. Inspect both TRX files, Cobertura reports and job summaries. Confirm a failing assertion fails the check using a temporary negative control, then restore the passing state. Explain coverage movement.
-4. **Hand off.** Update [testing instructions](testing.md), supported package versions and remaining limitations. Preserve old examples and document any necessary legacy differences and client implications under [decision 0007](decisions/0007-api-v2.md). A runtime change alone requires no mobile rollout.
+Compare complete inventories after restore with `dotnet list BeachBuddy.sln package --include-transitive` on .NET 8 and `dotnet package list --project BeachBuddy.sln --include-transitive --no-restore` on .NET 10. The API, unit and HTTP projects kept 8, 6 and 8 direct packages respectively. Transitive counts changed from 172, 201 and 216 to 54, 58 and 75. The SDK prunes packages provided by the shared frameworks. The mapping, Firebase and Twilio integrations retain their [existing versions](current.md#net-backend).
 
-If isolation fails, a dependency cannot be resolved or a regression is unexplained, stop the upgrade at review. Before deployment, a code rollback is a revert of the coordinated SDK, project, CI and documentation changes followed by the baseline checks. No database rollback belongs in this PR.
+## 3. Verification and rollback
+
+The [test host](../../tests/BeachBuddy.IntegrationTests/ApiHost.cs) follows the [ASP.NET Core 10 hosting change](https://learn.microsoft.com/en-us/dotnet/core/compatibility/aspnet-core/10/webhostbuilder-deprecated). Register the web environment before MVC so it discovers the API controllers. The probe remains opt-in. The host skips normal configuration and startup, uses fake providers and listens on no network port.
+
+| Local comparison | .NET 8 | .NET 10 |
+|---|---|---|
+| Unit | 86 passed | 86 passed |
+| HTTP on SQLite | 22 passed | Same 22 passed |
+| HTTP on disposable SQL Server 2022 | 22 passed | Same 22 passed |
+| Combined unit and SQL Server line coverage | 939 / 1,534 (61.21%) | 939 / 1,534 (61.21%) |
+
+The test names and covered lines matched across SDKs. The V2 cases cover 200, the 401 message and challenge, 403 and isolation from legacy routes. The suites also cover Android contracts, persistence, SMS logic and simulated notifications. In a separate copy an incorrect V2 assertion produced one failed result, a nonzero test exit and a failed summary. There is no coverage threshold.
+
+The clean build retained nine existing compiler and analyzer warnings. [NuGet now audits transitive dependencies](https://learn.microsoft.com/en-us/dotnet/core/compatibility/sdk/10.0/nugetaudit-transitive-packages) and reported three advisories across the three projects. Keep auditing enabled and review remediation privately before rollout.
+
+**Rollback before deployment** — Revert the upgrade PR as a unit, including the SDK pin, project references, test host and CI. Select SDK 8.0.428 in an isolated shell and reproduce the baseline checks. This change applies no migrations and requires no database rollback.
 
 ## 4. Separate verification before rollout
 
