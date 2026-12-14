@@ -2,7 +2,7 @@
 
 **Direction accepted · 14 December 2026 · Andrew, project owner**
 
-The [upgrade plan](../dotnet-10-plan.md) and local setup below are proposals for review. The repository still targets .NET 8.
+The [upgrade record](../dotnet-10-plan.md) covers the .NET 10 build and tests. The local setup below remains a proposal.
 
 [Decision register](../decisions.md) · [Roadmap](../roadmap.md) · [Current test commands](../testing.md)
 

@@ -4,7 +4,7 @@
 
 ## What exists in #56
 
-The existing .NET application reserves the path segment `/api/v2`. It ships **no V2 actions** yet. There is no mobile rollout, schema change or provider setup. The existing .NET 8 SDK and ASP.NET Core shared framework supply MVC and policy authorization. No package change is needed.
+The existing .NET application reserves the path segment `/api/v2`. It ships **no V2 actions** yet. There is no mobile rollout, schema change or provider setup. MVC and policy authorization come from the ASP.NET Core shared framework, now on [.NET 10](dotnet-10-plan.md).
 
 [Startup](../../BeachBuddy/Startup.cs) applies the [V2 policy](../../BeachBuddy/V2/ApiV2.cs) before dispatch. It requires an authenticated caller and an explicit grant of V2 access. There is no production grant handler yet. The legacy header cannot satisfy the policy. The check covers the whole segment, including unknown V2 paths, so access is checked before a route can return 404. Other paths retain the existing header, static file and webhook behavior.
 
