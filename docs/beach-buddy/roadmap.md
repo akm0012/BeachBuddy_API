@@ -18,12 +18,13 @@
 
 **Depends on** authorization for the relevant code or operational work.
 
-- **Completed** — [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72) reserves `/api/v2` and verifies access on the isolated HTTP host. No production V2 actions ship yet.
+- **Completed** — [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72) reserves `/api/v2` and verifies access on the isolated HTTP host.
 - **Build and tests** — The [API, test suites and CI now target .NET 10](dotnet-10-plan.md). Verify [fresh database initialization with the original seeds](dotnet-10-plan.md#4-separate-verification-before-rollout) separately before rollout.
 - **Local review** — [Run the API and Postman collection](local-api.md) on loopback with disposable data. Keep the collection and contract tests current with each endpoint change.
 - **V2 responses** — [JSON and Problem Details](api-v2-foundation.md#v2-response-contract) cover access, validation, routing and application failures. Check them in Postman before merge.
-- **V2 documentation** — [Local Scalar and Postman](openapi.md) read the same OpenAPI 3.1 contract that CI validates and publishes. No mobile operations are listed yet.
-- **Next** — [#59 · personal V2 sessions and revocation](https://github.com/akm0012/BeachBuddy_API/issues/59) will bind personal sessions to the fixed roster.
+- **V2 documentation** — [Local Scalar and Postman](openapi.md) read the same OpenAPI 3.1 contract that CI validates and publishes.
+- **Personal sign-in** — [#59 · personal V2 sessions and revocation](https://github.com/akm0012/BeachBuddy_API/issues/59) binds independent phone sessions to the existing roster. [Review sign-in and recovery](personal-sessions.md).
+- **Next** — [#60 · shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60) needs its own scope and revocation.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.
@@ -32,7 +33,7 @@
 
 **Depends on** phase 1 and the accepted roster and permissions. [Firebase phone sign-in](decisions/0008-v2-beach-list.md#sign-in-and-recovery) is decided. Push delivery still needs a provider choice.
 
-- Bind verified identities to the six existing roster records. Use the same sign-in flow on the shared tablet with limited, separately revocable access. Test silent renewal across launches, explicit sign-out, owner revocation and phone replacement with synthetic identities. Keep live Firebase setup and billing separately authorized.
+- Build on the personal session flow for the six existing roster records. Use the same sign-in flow on the shared tablet with limited, separately revocable access. Test silent renewal across launches, explicit sign-out, owner revocation and phone replacement with synthetic identities. Keep live Firebase setup and billing separately authorized.
 - Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
 - Use synthetic fixtures for Android and iOS scaffolding once the initial schema is available. Reconcile duplicate legacy game names, device ownership and phone data separately. Never guess an owner for an anonymous legacy token.
 - **Exit when** all six synthetic members and a tablet can enroll. Every member can target each of the six for scores and reminder creation. Invalid targets, unpaired devices and cross-member device management fail. Rotation and logout revoke stale delivery addresses. Provider outages do not duplicate a committed write.

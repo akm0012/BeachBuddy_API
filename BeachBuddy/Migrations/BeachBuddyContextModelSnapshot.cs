@@ -247,6 +247,31 @@ namespace BeachBuddy.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
+            modelBuilder.Entity("BeachBuddy.V2.Sessions.MemberIdentity", b =>
+                {
+                    b.Property<Guid>("MemberId").HasColumnType("uniqueidentifier");
+                    b.Property<string>("SubjectHash").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.HasKey("MemberId");
+                    b.HasIndex("SubjectHash").IsUnique();
+                    b.ToTable("MemberIdentities");
+                    b.HasOne("BeachBuddy.Entities.User", "Member").WithMany()
+                        .HasForeignKey("MemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("BeachBuddy.V2.Sessions.MemberSession", b =>
+                {
+                    b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("MemberId").HasColumnType("uniqueidentifier");
+                    b.Property<long>("AuthenticatedAt").HasColumnType("bigint");
+                    b.Property<string>("ProofHash").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
+                    b.Property<DateTimeOffset?>("RevokedAt").HasColumnType("datetimeoffset");
+                    b.Property<DateTimeOffset>("StartedAt").HasColumnType("datetimeoffset");
+                    b.HasKey("Id");
+                    b.HasIndex("MemberId", "AuthenticatedAt").IsUnique();
+                    b.ToTable("MemberSessions");
+                    b.HasOne("BeachBuddy.V2.Sessions.MemberIdentity", "Identity").WithMany()
+                        .HasForeignKey("MemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using BeachBuddy.Entities;
 using BeachBuddy.Enums;
+using BeachBuddy.V2.Sessions;
 using Microsoft.EntityFrameworkCore;
 
 namespace BeachBuddy.DbContexts
@@ -16,6 +17,9 @@ namespace BeachBuddy.DbContexts
         public DbSet<Score> Scores { get; set; }
         public DbSet<RequestedItem> RequestedItems { get; set; }
         public DbSet<Device> Devices { get; set; }
+
+        internal DbSet<MemberIdentity> MemberIdentities { get; set; }
+        internal DbSet<MemberSession> MemberSessions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

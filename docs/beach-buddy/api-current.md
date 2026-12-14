@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Notification map](messaging.md) · [Proposed successor](api-next.md)
 
-**Source inventory** — 28 unversioned actions under `/api` and one form webhook. Static file middleware is separate. The [V2 boundary](api-v2-foundation.md) reserves `/api/v2` with its own policy and no production actions. The [isolated contract tests](testing.md#android-http-contracts) exercise the eight Android operations using synthetic requests. The route table also includes actions reviewed only in source. Live service behavior remains unverified.
+**Source inventory** — 28 unversioned actions under `/api` and one form webhook. Static file middleware is separate. The [V2 boundary](api-v2-foundation.md) protects three [personal session operations](personal-sessions.md) under `/api/v2` with a separate policy. The [isolated contract tests](testing.md#android-http-contracts) exercise the eight Android operations using synthetic requests. The route table also includes actions reviewed only in source. Live service behavior remains unverified.
 
 **Legacy access** — `Startup.Configure` checks the shared `AppToken` header, returning 401 text when missing or unequal. It exempts the exact SMS path. The same check protects images under `/StaticFiles`. Both apps also attach the header to profile images. This header grants no V2 access.
 

@@ -6,11 +6,11 @@
 
 Run `./run-local.sh` and open [Scalar](http://localhost:30092/docs) in a browser. The page, scripts and [OpenAPI 3.1 JSON](http://localhost:30092/openapi/v2.json) come from the loopback server. No login or token is needed to read them. Restart after changing code.
 
-**An empty list of operations is expected.** There are no production V2 actions yet. Look for `paths: {}`, the HTTP bearer requirement and the shared `V2Problem` schema. The JSON includes synthetic 401 and 403 examples under `components.responses`. The local probes, legacy controllers, management operations and documentation routes stay out of the mobile contract.
+Look for three [personal session operations](personal-sessions.md). Sign-in takes a bearer token. Checking or ending a session requires both the bearer token and `X-Beach-Session`. Inspect the typed success examples and shared `V2Problem` responses for 401, 403 and 503. [Try them locally](local-api.md#try-two-phones). The local probes, legacy controllers, management operations and documentation routes stay out of the mobile contract.
 
 In Andrew’s **Beach Buddy API v2** Postman collection, send **OpenAPI · V2 contract**. For the [repository collection](local-api.md#send-the-first-request), select **Beach Buddy • Local only** and open **Documentation**. Expect 200, the JSON above and three passing tests. The request is read-only and needs no reset.
 
-To work from a snapshot in Postman, choose **Import** and select the exported JSON file. Keep any generated collection separate from the hand-written examples and assertions. It will contain no requests until the first mobile operations ship. The server URL is relative. For local requests use `http://localhost:30092` and only the routes enabled in the [local host](local-api.md#what-is-available).
+To work from a snapshot in Postman, choose **Import** and select the exported JSON file. Keep any generated collection separate from the hand-written examples and assertions. Use **Authentication** in the hand-written collection for the two-device workflow. The server URL is relative. For local requests use `http://localhost:30092` and only the routes enabled in the [local host](local-api.md#what-is-available).
 
 ## Export without running the server
 
@@ -34,5 +34,5 @@ For Android V3 and SwiftUI, choose the **API tests** run for the desired pull re
 
 - Derive the controller from `ApiV2Controller` in the API assembly. Give each method a unique, stable operation ID. The [checks](../../tests/BeachBuddy.Local/OpenApi/ContractChecks.cs) compare method and path pairs with mapped routes independently of API Explorer. Hiding a mobile action from the explorer fails the check.
 - Declare the supported statuses, typed request and response schemas and nullable fields. Supply a synthetic `example` for each JSON body and relevant response header. Add metadata in the local generator when MVC cannot infer it. Include a 2xx response. Leave 204 and 304 bodyless.
-- The document declares bearer access and supplies shared 401 and 403 responses. Use `application/problem+json`, the shared `V2Problem` reference and a matching status for failures. Check `Location`, `ETag`, `WWW-Authenticate`, `Allow` and `Retry-After` for the corresponding statuses.
+- The document declares bearer access. Require the installation proof alongside it on protected operations and supply shared 401, 403 and 503 responses. Use `application/problem+json`, the shared `V2Problem` reference and a matching status for failures. Check `Location`, `ETag`, `WWW-Authenticate`, `Allow` and `Retry-After` for the corresponding statuses.
 - Run the [V2 suite](testing.md#v2-route-boundary). The [negative tests](../../tests/BeachBuddy.IntegrationTests/V2/ContractTests.cs) change the route inventory, schema, example, status, challenge, security or nullability in memory. Add HTTP tests for the actual responses, update [Postman](decisions/0009-upgrade-and-local-review.md#reviewing-future-endpoints) and review Scalar before merge.

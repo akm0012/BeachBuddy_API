@@ -23,6 +23,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../BeachBuddy/BeachBuddy.csproj" AdditionalProperties="Configuration=Test" />
     <ProjectReference Include="../BeachBuddy.Local/BeachBuddy.Local.csproj" />
+    <Compile Include="../BeachBuddy.UnitTests/Fixtures/ManualClock.cs" Link="Shared/ManualClock.cs" />
     <Using Include="Xunit" />
     <Using Include="Shouldly" />
   </ItemGroup>

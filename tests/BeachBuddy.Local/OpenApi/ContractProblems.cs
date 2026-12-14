@@ -36,7 +36,8 @@ internal static class ContractProblems
         foreach (var (name, status, title, code) in new[]
         {
             ("Unauthorized", 401, "Unauthorized", "authenticationRequired"),
-            ("Forbidden", 403, "Forbidden", "forbidden")
+            ("Forbidden", 403, "Forbidden", "forbidden"),
+            ("Unavailable", 503, "Service Unavailable", "serviceUnavailable")
         })
         {
             var example = new JsonObject
@@ -66,6 +67,16 @@ internal static class ContractProblems
                         Required = true,
                         Schema = new OpenApiSchema { Type = JsonSchemaType.String, Pattern = "^Bearer$" },
                         Example = "Bearer"
+                    }
+                };
+            }
+            if (status == 503)
+            {
+                response.Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Retry-After"] = new OpenApiHeader
+                    {
+                        Required = true, Schema = new OpenApiSchema { Type = JsonSchemaType.Integer }, Example = 30
                     }
                 };
             }

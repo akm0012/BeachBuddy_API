@@ -16,7 +16,21 @@ Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/
 
 ## Inspect the OpenAPI document
 
-Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. The operation list is empty until the first V2 action ships. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations under Sessions. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+
+## Try two phones
+
+In **Beach Buddy API v2 → Authentication**, choose **Run folder**, keep requests 01–11 in order and run one iteration with **No environment**. The [repository collection](#send-the-first-request) has the same folder and uses **Beach Buddy • Local only**. Its `bbLocalMember` defaults to 1 and accepts 1–6. Use only the isolated server.
+
+| Steps | What to check |
+|---|---|
+| 01–03 | Sign in phone A, silently renew its token and sign in phone B. Three 200 responses show one member and two session IDs. Only sign-in returns a proof. |
+| 04–08 | Signing out A returns 204. Its old proof and original sign-in each give 401. B still returns 200, then signs out with 204. |
+| 09–11 | An unknown member gets 403, an expired token gets 401 and an unavailable verifier gets 503 with a retry delay. |
+
+Expect **11 requests and 23 passing assertions**. Scripts manage the two synthetic sessions. Allow a few seconds between runs to avoid reusing a sign-in timestamp. Restart the server to clear the database.
+
+In Scalar, enter `local-1` as the bearer value and send `POST /api/v2/sessions` without a session proof. Copy the returned `sessionProof` into the session proof authorization field. Use both credentials to check and end the session at `/api/v2/sessions/current`. The fixed alias represents one verification per server start. Restart to repeat. These synthetic tokens work only with the isolated [phone verifier](../../tests/BeachBuddy.Local/SyntheticPhoneVerifier.cs). See [personal sessions](personal-sessions.md) for client behavior and recovery.
 
 ## Review V2 responses
 
@@ -50,13 +64,14 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **23 requests and 72 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **34 requests and 95 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
 | Legacy | The write changes the target identified by `scoreId` and `targetUserId`. A negative count returns 400 and `unknownScoreId` returns 404. Neither changes the score or adds another event. The open Beach List returns Towels, then Ice. |
 | V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and Problem Details. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
-| Documentation | The OpenAPI contract describes only mobile V2 operations, bearer access and the shared error format. |
+| Documentation | The OpenAPI contract describes only mobile V2 operations, their credentials and the shared error format. |
+| Authentication | Two independent phone sessions and three expected error cases. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -66,14 +81,15 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 
 | Method | Allowed API paths |
 |---|---|
-| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response` |
-| POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate` |
+| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current` |
+| POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate`, `/api/v2/sessions` |
+| DELETE | `/api/v2/sessions/current` |
 
 The local host also serves the startup banner, Scalar at `/docs` with its bundled assets and `/openapi/v2.json` via GET after checking the host. Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
 
 ## Troubleshooting
 
 - **No connection** — Check the startup message, use HTTP on the same machine and bypass proxies for localhost. If port 30092 is busy, stop your earlier session before starting another. Verify the local banner before writing.
-- **Launcher refuses settings** — Start in a clean shell without arguments, URL or port overrides, Kestrel endpoints, connection strings, `DATABASE_URL` or `BEACHBUDDY_TEST_DATABASE`. The local host always uses SQLite.
+- **Launcher refuses settings** — Start in a clean shell without arguments, URL or port overrides, Kestrel endpoints, connection strings, `DATABASE_URL`, `BEACHBUDDY_TEST_DATABASE` or `BEACHBUDDY_SESSION_DATABASE`. The local host always uses SQLite.
 - **Skipped requests or a legacy 401** — Reselect the local environment and check its defaults. Use the desktop app with local requests enabled.
 - **Score or event count differs** — Restore the environment defaults and restart the host. Reimporting the collection alone leaves the current database running.

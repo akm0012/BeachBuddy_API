@@ -20,6 +20,7 @@ public class LocalApiTests
     [InlineData("Kestrel__Endpoints__Other__Url")]
     [InlineData("ConnectionStrings__Other")]
     [InlineData("BEACHBUDDY_TEST_DATABASE")]
+    [InlineData("BEACHBUDDY_SESSION_DATABASE")]
     [InlineData("DATABASE_URL")]
     public void Launcher_RejectsExternalSettingsAndArguments(string setting)
     {
