@@ -68,6 +68,11 @@ public class RouteBoundaryTests(TestDatabase database)
         var paths = api.Routes.Select(route => "/" + route.RoutePattern.RawText?.TrimStart('/')).ToArray();
         paths.ShouldContain("/api/items");
         paths.ShouldNotContain(path => path.Equals(Probe, StringComparison.OrdinalIgnoreCase));
+        using var anonymous = api.NewClient(authorized: false);
+        anonymous.DefaultRequestHeaders.Add("AppToken", "local");
+        anonymous.DefaultRequestHeaders.Add("X-Local-Caller", "member");
+        await anonymous.Send(Get, Probe, Unauthorized);
+        await anonymous.Send(Get, "/api/scores", Unauthorized);
         using var response = await client.GetAsync(Probe, TestContext.Current.CancellationToken);
         response.StatusCode.ShouldBe(Forbidden);
     }

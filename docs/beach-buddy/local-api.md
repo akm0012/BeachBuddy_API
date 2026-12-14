@@ -1,0 +1,59 @@
+# Run Beach Buddy locally with Postman
+
+[Handbook](index.md) · [Automated tests](testing.md) · [API review policy](decisions/0009-upgrade-and-local-review.md#reviewing-future-endpoints)
+
+## Start the server
+
+Install the [pinned .NET 10 SDK](testing.md#run-the-unit-suite). The first build needs NuGet access. From the repository root on macOS or Linux, run
+
+```sh
+./run-local.sh
+```
+
+The script selects the SDK under `$HOME/.dotnet/beachbuddy-10` if installed there. With the pinned SDK on your path, the equivalent command on any platform is `dotnet run --project tests/BeachBuddy.Local -c Test --no-launch-profile`.
+
+Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/) and check for `"mode":"local"` and six members. This separate host needs no Docker, database setup, credentials or application settings. **Do not run the main BeachBuddy project for this workflow.** Its startup can migrate a database and start a timer.
+
+## Send the first request
+
+1. In Postman Desktop, choose **Import** and select both the [collection](../../postman/BeachBuddy.Local.postman_collection.json) and [environment](../../postman/BeachBuddy.Local.postman_environment.json) from the repository's `postman/` folder. Keep them local. You can leave any previous collection untouched.
+2. Select **Beach Buddy • Local only** as the environment. The defaults are ready to use. Keep `baseUrl` at `http://localhost:30092`. The collection skips requests to other destinations and disables redirects.
+3. Open **Beach Buddy • Local API → Legacy → Read the six starting scores** and click **Send**. Expect 200 and six Volley scores. The target's score starts at 6. Inspect **Body**, **Headers** and **Test Results**.
+4. Send **Set the first score to zero**. Expect 204 with an empty body. Look for `ScoreUpdated` in the terminal or the `X-Local-Event` response header. **Read back zero and one event** verifies the new score and an `X-Local-Event-Count` of 1.
+
+To check the same read without Postman, run this in a second terminal.
+
+```sh
+curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
+```
+
+## Reset and run the collection
+
+Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
+
+On a fresh start, choose **Run collection** with both folders in the saved order for one iteration. Expect **10 requests and 28 passing assertions**. The error cases are deliberate. Restart before another full run.
+
+| Folder | What to look for |
+|---|---|
+| Legacy | The write changes the target identified by `scoreId` and `targetUserId`. A negative count returns 400 and `unknownScoreId` returns 404. Neither changes the score or adds another event. The open Beach List returns Towels, then Ice. |
+| V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and plain text. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
+
+Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
+
+## What is available
+
+The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middleware, controllers, mappings and repository with [isolated services](../../tests/BeachBuddy.Local/IsolatedApi.cs). It records notifications in memory and supplies fixed provider results. There are no migrations, workers or live deliveries.
+
+| Method | Allowed API paths |
+|---|---|
+| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke` |
+| POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}` |
+
+Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
+
+## Troubleshooting
+
+- **No connection** — Check the startup message, use HTTP on the same machine and bypass proxies for localhost. If port 30092 is busy, stop your earlier session before starting another. Verify the local banner before writing.
+- **Launcher refuses settings** — Start in a clean shell without arguments, URL or port overrides, Kestrel endpoints, connection strings, `DATABASE_URL` or `BEACHBUDDY_TEST_DATABASE`. The local host always uses SQLite.
+- **Skipped requests or a legacy 401** — Reselect the local environment and check its defaults. Use the desktop app with local requests enabled.
+- **Score or event count differs** — Restore the environment defaults and restart the host. Reimporting the collection alone leaves the current database running.

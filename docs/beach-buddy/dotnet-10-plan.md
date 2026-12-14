@@ -55,4 +55,4 @@ The clean build retained nine existing compiler and analyzer warnings. [NuGet no
 
 **Normal builds and packaging** — [#19 · clean Debug and Release builds](https://github.com/akm0012/BeachBuddy_API/issues/19) remains separate. The [Dockerfile](../../BeachBuddy/Dockerfile) still references .NET Core 3.1 images. Confirm whether that path is used before planning image changes. Verify the release build, runtime, configuration and rollback before deployment. Retain backup and recovery planning for future operational data.
 
-Once the isolated upgrade passes review, proceed to the [local API and Postman workflow](decisions/0009-upgrade-and-local-review.md#proposed-local-session) using disposable data. It does not depend on a live rollout.
+The [local API and Postman workflow](local-api.md) uses disposable data. It does not depend on a live rollout.
