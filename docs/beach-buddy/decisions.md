@@ -28,7 +28,7 @@
 
 ## API review decisions
 
-[0006 · API input and update decisions](decisions/0006-api-review.md) records Beach List name validation and refresh rules, legacy SMS handling, GUID lookups and coordinate validation. Reopening and the exposure endpoint’s response to nonpositive UV remain under discussion.
+[0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
 
 ## Remaining decisions and proposed defaults
 

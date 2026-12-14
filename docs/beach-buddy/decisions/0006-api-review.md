@@ -16,12 +16,16 @@ These decisions guide subsequent changes. The current API still has the behavior
 |---|---|
 | Identical edit or repeat completion with no other change | No refresh. Preserve the completion time. |
 | Name or quantity changed, including on a completed row | One silent refresh after saving. |
-| Open to completed | One silent refresh after saving. |
-| Completed to open on the existing route | One silent refresh after saving. Reopening policy is still under review. |
+| First completion | Set the completed flag and UTC completion time. Send one silent refresh after saving. |
+| Attempt to reopen | Keep the original completion flag and time. No write or refresh. |
 
 For compatibility, retain the data-only `RequestedItemCompleted` signal for actual changes. Both Android handlers recognize it as a request to fetch the list. This avoids a new event that older clients would ignore. It does not establish delivery or a permanent event name for the future API. Test event counts and the resulting list after a second client reads it in [#45](https://github.com/akm0012/BeachBuddy_API/issues/45).
 
-**Reopening remains open** · [#23](https://github.com/akm0012/BeachBuddy_API/issues/23). The API initializes the completion time to null and currently retains it on reopening. In both Android versions, `UserDao.kt` filters open rows by the flag alone. “Completed Today” requires both a completed flag and a time in the day window. The timestamp also controls ordering and cleanup. Both `RequestedItemDto.kt` models accept a null timestamp. No migration or new reopen action is approved here.
+**Completion is permanent** · [Andrew’s decision in #23](https://github.com/akm0012/BeachBuddy_API/issues/23#issuecomment-7684809376). A completed request never returns to the open list. Keep its original completion time on retries and later permitted edits. If someone needs the same item again, create a new request with its own ID, `isRequestCompleted = false` and `completedDateTime = null`. Its first completion gets a new UTC timestamp. The original stays in “Completed Today” while its own timestamp falls within that day.
+
+Both Android clients send a completion flag of true when checking off an item. Their Room queries use the flag to select open rows and require both the flag and a timestamp in the day window for “Completed Today”. The legacy API can still reopen a request and leave the old timestamp behind. Preserve existing rows as stored. Treat an existing open row as open even if it carries an old timestamp. Do not infer a past completion or run a data migration from this decision.
+
+Before enforcing the rule, check consumers of the legacy update route. An omitted Boolean currently binds to false. Verify that neither an omitted flag nor an explicit false can reopen a completed request, and document the response for an unsupported transition in [#45](https://github.com/akm0012/BeachBuddy_API/issues/45). No new reopen action is planned.
 
 ## Legacy SMS
 
@@ -38,4 +42,11 @@ Only `UserExists` currently has application callers. Reminders check the ID dire
 
 [Andrew’s input rule in #32](https://github.com/akm0012/BeachBuddy_API/issues/32#issuecomment-7684234418) requires valid Earth coordinates. Accept finite latitude from −90 through 90 and longitude from −180 through 180, including zero and the boundaries. Reject missing, malformed, nonfinite or out-of-range coordinates with HTTP 400 before provider access. An invalid request differs from an unavailable provider reading on a valid request. [Validation and HTTP coverage #48](https://github.com/akm0012/BeachBuddy_API/issues/48).
 
-Andrew wants zero and negative UV readings represented as zero. The separate exposure action returns a duration and divides by UV. Its response for nonpositive UV and the remaining calculation input rules [await clarification](https://github.com/akm0012/BeachBuddy_API/issues/32#issuecomment-7684461217). Preserve the [Android calculation and fixed profile inputs](0001-v1-scope.md).
+**Readings and calculations** · A measured UV of zero stays zero. Represent negative readings as zero. An unavailable reading on an otherwise successful dashboard remains a separate case under [#33](https://github.com/akm0012/BeachBuddy_API/issues/33#issuecomment-7684005299).
+
+The exposure endpoint returns a duration and divides by UV. [Andrew confirmed HTTP 400](https://github.com/akm0012/BeachBuddy_API/issues/32#issuecomment-7684737828) for zero or negative UV. Apply the [input rules discussed in #32](https://github.com/akm0012/BeachBuddy_API/issues/32#issuecomment-7684461217) to `GET /api/weather/safeExposure/{skinType}/{uvIndex}/{spf}`.
+
+- Require skin type 1–6, finite positive UV and a positive integer SPF. Valid calculations retain HTTP 200 and the existing numeric JSON result.
+- Return HTTP 400 with a JSON validation error for invalid input or a nonfinite result. Never substitute a zero duration or successful null for a failed calculation.
+
+[Implementation and regression tests #50](https://github.com/akm0012/BeachBuddy_API/issues/50) cover the API endpoint. Preserve the [Android calculation and fixed profile inputs](0001-v1-scope.md).
