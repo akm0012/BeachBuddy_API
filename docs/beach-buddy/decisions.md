@@ -6,7 +6,7 @@
 
 ## Accepted product decisions
 
-[0001 · First release for six friends and family](decisions/0001-v1-scope.md) records the owner’s 13 December 2026 answers. This table uses the original decision register IDs. Design details remain open where indicated.
+[0001 · First release for six friends and family](decisions/0001-v1-scope.md) records the owner’s initial answers. Later decisions link to their own records. Design details remain open where indicated.
 
 | ID | Confirmed scope | Remaining design work |
 |---|---|---|
@@ -14,7 +14,8 @@
 | 02 | Any member can update any member’s score or set a reminder for them, including self. | Choose how the shared tablet identifies actions. Set cancellation, deletion and notification preferences separately. |
 | 03 | Android tablet dashboard first, Beach List second. Android TV, Apple TV and iPad are deferred. | Confirm tablet model, OS, push availability and iPhone deployment range. |
 | 04 | All six will use iPhones for submissions. Support adding on Android as well. | Verify any external scripts or operator-only SMS commands before retirement. Decide which additional iPhone controls are in V1. |
-| 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale or missing readings. |
+| 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale readings. |
+| 15 | [0005 · Partial dashboard responses](decisions/0005-partial-dashboard.md) keeps available data and returns HTTP 200 with explicit nulls for missing or timed-out provider values. | Define the compatible schema, rollout and bounded client retry policy. |
 
 ## Accepted documentation decision
 

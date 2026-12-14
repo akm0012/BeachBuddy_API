@@ -113,7 +113,9 @@ HTTP tests exercise the real repository for the covered routes. SQL matching for
 
 [DashboardWeatherTests](../../tests/BeachBuddy.UnitTests/Controllers/DashboardWeatherTests.cs) use a fixed forecast, six synthetic profiles and substitute provider results. The dashboard flattens UV fields while the UV action returns a wrapper. The weather model keeps Unix seconds. The beach conditions and UV actions return different value types from their declared generic results.
 
-The API calculation cases characterize the existing numbers only. Android's separate cloud adjustment and fixed inputs remain unchanged. [Input edge cases](https://github.com/akm0012/BeachBuddy_API/issues/32) and [partial dashboard failures](https://github.com/akm0012/BeachBuddy_API/issues/33) await decisions. No provider requests or real-world readings are needed.
+The calculation cases record the current API outputs. [The input decision in #32](https://github.com/akm0012/BeachBuddy_API/issues/32#issuecomment-7684737828) calls for HTTP 400 on invalid calculation inputs, including zero or negative UV. Update the legacy cases with [coordinate validation #48](https://github.com/akm0012/BeachBuddy_API/issues/48) and [exposure validation #50](https://github.com/akm0012/BeachBuddy_API/issues/50). Android’s cloud adjustment and fixed inputs remain unchanged.
+
+The legacy controller tolerates a beach report timeout while UV and weather timeouts propagate. Explicit null provider results can yield a 200 with null sections. [The dashboard decision in #33](https://github.com/akm0012/BeachBuddy_API/issues/33#issuecomment-7684005299) covers unavailable provider data on a valid request. Keep those observations separate from the [new HTTP regression cases](https://github.com/akm0012/BeachBuddy_API/issues/40).
 
 ## Notification requests
 
