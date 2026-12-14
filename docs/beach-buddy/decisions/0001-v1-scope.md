@@ -19,7 +19,7 @@ The owner mentioned an iOS-only list and then explicitly requested adding items 
 
 ## Proposed delivery and attribution rules
 
-Record who or which paired device submitted an action separately from the person it affects. A personal iPhone normally supplies the signed-in requester. On the shared tablet, offer a six-person requester picker and make the selected person visible before saving. A name selection indicates who requested the item. The paired device authenticates independently. Enroll the tablet separately.
+**Attribution proposal superseded by [decision 0008](0008-v2-beach-list.md#who-acted-and-who-requested-the-item)** — The original proposal included a six-person picker on the tablet. Credit Beach List creation and completion to the signed-in member on both devices. Keep the caller and target distinct for scores and reminders.
 
 When one member sets a reminder for another, show the sender a confirmation and deliver the scheduled alerts only to the selected member’s eligible devices. Do not default to the initiating phone or broadcast to the tablet. Recipient preferences, cancellations and replacement behavior remain design details for review.
 
@@ -28,7 +28,7 @@ When one member sets a reminder for another, show the sender a confirmation and 
 | Scenario | Expected result |
 |---|---|
 | Member A submits two towels from an iPhone. Member B checks them off on the tablet. | The same request and quantity appear on both. Refresh after a missed event shows it completed once. |
-| Member B adds an item from the tablet. | Every phone can refresh the same list and see the correct requester. No SMS is involved. |
+| The tablet is signed in as B when someone adds an item. | Every phone sees B as the requester on refresh. No member selection is needed. |
 | Member A adds a win for B and sets B’s reminder. | Only B’s score changes. A gets confirmation. Under the proposed delivery rule, only B’s opted-in devices receive scheduled alerts. |
 | Exercise every member as initiator and target, including self. | All 36 pairings work for scores and reminder creation. Unknown targets and unauthenticated callers fail. |
 | Replay identical UV and cloud inputs across all six profiles. | Results match the existing Android calculation for each configured skin type. Missing observations never show a preview as current data. |

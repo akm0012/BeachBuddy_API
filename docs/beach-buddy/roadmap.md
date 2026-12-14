@@ -27,16 +27,16 @@
 
 **Depends on** phase 1, the accepted roster and permissions, and a choice of enrollment and push mechanisms.
 
-- Bind verified personal devices to the six existing roster records. Pair the shared tablet separately with access to interactive features. Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
+- Bind verified personal devices to the six existing roster records. Use the same sign-in flow on the shared tablet with limited, separately revocable access. Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
 - Use synthetic fixtures for Android and iOS scaffolding once the initial schema is available. Reconcile duplicate legacy game names, device ownership and phone data separately. Never guess an owner for an anonymous legacy token.
 - **Exit when** all six synthetic members and a tablet can enroll. Every member can target each of the six for scores and reminder creation. Invalid targets, unpaired devices and cross-member device management fail. Rotation and logout revoke stale delivery addresses. Provider outages do not duplicate a committed write.
 
 ## 3 · Make the Beach List writable on both platforms
 
-**Depends on** phase 2 and the remaining [tablet](https://github.com/akm0012/BeachBuddy_API/issues/53) and [correction](https://github.com/akm0012/BeachBuddy_API/issues/55) decisions. Covers L1–L5, X1 and the agreed subset of X2.
+**Depends on** phase 2. Follow [decision 0008](decisions/0008-v2-beach-list.md) for L1–L5, X1 and single-item removal under X2.
 
-- Support REST creation with requester and quantity, reliable change events and an authoritative board. Verify that one member can [correct another’s request](decisions/0008-v2-beach-list.md) and both see the same row after refresh. Check permanent completion, unchanged retries and Eastern midnight rollover without deleting records. Check the SMS path if it shares a changed rule.
-- Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. Include attribution for requests entered on a shared device.
+- Support REST creation with requester and quantity, reliable change events and an authoritative board. Verify cross-member edits and deletion of open items, locked completions, unchanged retries and Eastern midnight rollover without purging history. Check the SMS path if it shares a changed rule.
+- Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. On both devices, credit the signed-in member without a requester picker.
 - **Exit when** an iPhone can request two towels, the tablet can check them off, and a second phone can recover the completed row on refresh. Repeat with tablet creation and iPhone completion. Retried creates produce one row. A failed completion can be retried. Day rollover and offline recovery pass with push disabled.
 
 ## 4 · Deliver shared updates and personal notifications

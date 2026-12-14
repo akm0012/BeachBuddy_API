@@ -1,4 +1,4 @@
-# 0008 · Shared Beach List edits and the beach day
+# 0008 · Beach List access, corrections and the beach day
 
 **Owner feedback · 13 December 2026 · Andrew**
 
@@ -23,25 +23,35 @@ Verify both daylight saving transitions, a refresh across midnight with no inter
 
 ## Communal edits
 
-[Andrew’s answer on #55](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7686627375) replaces the proposed requester-only withdrawal and resubmission flow for corrections. Sometimes only one person has a phone. Any member can add items and correct the name or quantity on another member’s request. For example, B can change A’s four towels to two. After refresh everyone sees two towels on the same request.
+[Andrew’s initial answer on #55](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7686627375) makes the list communal because sometimes only one person has a phone. [His follow-up](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7687132230) limits corrections to **open** items and allows any member to delete one.
 
-[Permanent completion](0006-api-review.md#beach-list) still applies. An edit cannot reopen an item or change its original completion time. If someone needs more towels after check-off, create a separate request. A stale edit must never undo a check-off.
+| State | Phone or signed-in shared tablet | What others see after refresh |
+|---|---|---|
+| Open | Any member can change the name or quantity, delete the item or check it off, regardless of who added it. | An edit updates the same request and preserves its creator. A deletion removes that request alone. |
+| Completed | Read only. Nobody can rename, change quantity, delete or reopen it. | The original details, completion time and person credited stay fixed. The row appears under Completed Today until midnight. |
+| Removed | No further edits or completion. | The request stays off the board. A different item with the same name is unaffected. |
 
-**Still open in [#55](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7686973657)** — Confirm whether completed items remain editable and whether anyone can withdraw a mistaken request. The proposed conflict response is to refresh and review a stale edit before retrying. No removal, bulk clear or data deletion is approved here.
+Andrew suggested a swipe followed by confirmation. Target a single request by ID. In keeping with [retention](#completed-today-and-retention), treat delete as removing it from the shared list while retaining the record. There is no bulk clear or deletion by name.
+
+**Conflict example** — B tries to change A’s four towels to two just as C checks them off. If completion wins, reject the edit and refresh. The same rule protects a completed row from a late delete. If deletion wins, a stale check-off cannot restore the row. If an edit wins, show the revised quantity before retrying a stale change. These are proposed conflict checks for the API contract. [Repeating completion](0006-api-review.md#beach-list) preserves the original result without a second event. Request more towels with a new entry.
 
 ## Who acted and who requested the item
 
-[Andrew’s answer on #53](https://github.com/akm0012/BeachBuddy_API/issues/53#issuecomment-7686858855) asks us to distinguish communal and personal actions where possible. A check-off need not display a person’s name. Preserve the distinction between the authenticated caller and the person requesting the item.
+[Andrew’s follow-up on #53](https://github.com/akm0012/BeachBuddy_API/issues/53#issuecomment-7687248455) settles attribution. Use the signed-in member on both devices. On creation that member is the requester. On check-off that member gets completion credit and the requester stays the same. Neither action asks for a name. This replaces the [requester picker proposal](0001-v1-scope.md#proposed-delivery-and-attribution-rules). The [earlier preference](https://github.com/akm0012/BeachBuddy_API/issues/53#issuecomment-7686858855) to distinguish tablet and phone can be met by recording the device type separately. No new attribution display is required.
 
-| Example | Attribution to aim for |
+| Example | Expected attribution |
 |---|---|
-| A adds towels on a phone and someone checks them off on the shared tablet | A remains the requester. Attribute completion to the tablet without guessing which person tapped it. |
-| The tablet submits ice for B and C checks it off on a phone | B is the requester, the tablet submitted it and C’s personal session completed it. |
+| A adds towels on a phone. Someone checks them off on the tablet signed in as B. | A requested them. B gets completion credit, whoever tapped the screen. |
+| Someone adds ice on the tablet signed in as B. C checks it off on a phone. | B requested it. C gets completion credit. |
 
-These examples illustrate the proposed interaction. [Tablet pairing, write permissions and requester selection](https://github.com/akm0012/BeachBuddy_API/issues/53#issuecomment-7686972727) still need confirmation. Assigning tablet activity to the owner was raised as a fallback only.
+**Tablet setup** — Andrew will set up the tablet. Use the same phone-number sign-in experience as on a phone. For the simplest setup, treat pairing as signing in on that tablet. To replace it, Andrew ends the old tablet’s access and signs in on the new one. Revoking the tablet leaves the phone signed in. Until signed in, or after revocation, the tablet cannot read or write the list. Keep its permissions limited to shared actions. Signing in as the owner grants no device administration or personal notification access through the shared screen.
+
+The separate session is a design choice to make replacement simple. The verification step follows the [sign-in decision](#personal-sign-in-remains-open). Scores and reminders still distinguish the caller from the selected target.
 
 ## Personal sign-in remains open
 
-[Andrew’s preference in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7686936491) is a simple phone-number sign-in without a required password or Twilio verification. Keep the six existing roster identities. A phone number can identify a candidate record. How a person proves access to it remains undecided.
+[Andrew prefers phone-number sign-in](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7686936491) without a required password or Twilio. [His cost rule](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687301091) is to use a Firebase one-time code if free, otherwise owner approval for each new device. Keep the six existing roster identities. Entering a number alone never grants access.
 
-[Owner approval and Firebase verification](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7686972062) are alternatives under discussion. Recovery, revocation, possible verification costs and provider choice remain open. This record authorizes no provider setup, messages, migration or changes to the legacy API.
+**Pricing checked 13 December 2026** — [Google lists the first ten verification texts each day at no charge](https://cloud.google.com/identity-platform/pricing). Additional texts to US numbers cost $0.01 each. [Firebase requires the pay-as-you-go Blaze plan](https://firebase.google.com/docs/auth/limits) to send them. Six one-code sign-ins fit the allowance, but resends can incur charges.
+
+**Pending [#52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687322003)** — Confirm whether the risk of overage charges is acceptable or billing must be avoided entirely. The proposed recovery flow keeps a member signed in between visits and lets Andrew revoke a lost phone and approve a number change on the same roster entry. Provider setup and billing require separate authorization. This decision changes no service or data.
