@@ -38,5 +38,7 @@ internal static class ApiV2
 
         context.Response.StatusCode = StatusCodes.Status401Unauthorized;
         context.Response.Headers.WWWAuthenticate = "Bearer";
+        context.Response.ContentType = "text/plain; charset=utf-8";
+        await context.Response.WriteAsync("no seagulls allowed in v2", context.RequestAborted);
     }
 }

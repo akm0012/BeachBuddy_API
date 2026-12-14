@@ -34,15 +34,18 @@ public class RouteBoundaryTests(TestDatabase database)
     {
         await using var api = await database.OpenAsync(withV2Probe: true);
         using var anonymous = api.NewClient(authorized: false);
-        using var missing = await anonymous.GetAsync(Probe, TestContext.Current.CancellationToken);
-        using var legacy = await api.Client.GetAsync(Probe, TestContext.Current.CancellationToken);
-        using var mixedCase = await api.Client.GetAsync("/API/V2/smoke", TestContext.Current.CancellationToken);
+        var cancellation = TestContext.Current.CancellationToken;
+        using var missing = await anonymous.GetAsync(Probe, cancellation);
+        using var legacy = await api.Client.GetAsync(Probe, cancellation);
+        using var mixedCase = await api.Client.GetAsync("/API/V2/smoke", cancellation);
 
-        missing.StatusCode.ShouldBe(Unauthorized);
-        missing.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
-        legacy.StatusCode.ShouldBe(Unauthorized);
-        legacy.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
-        mixedCase.StatusCode.ShouldBe(Unauthorized);
+        foreach (var response in new[] { missing, legacy, mixedCase })
+        {
+            response.StatusCode.ShouldBe(Unauthorized);
+            response.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
+            (await response.Content.ReadAsStringAsync(cancellation)).ShouldBe("no seagulls allowed in v2");
+            response.Content.Headers.ContentType?.MediaType.ShouldBe("text/plain");
+        }
     }
 
     [Fact]
