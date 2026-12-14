@@ -538,201 +538,13 @@
     },
     {
       "name": "V2",
-      "description": "The smoke action and caller selectors exist only in the isolated host. These examples do not use Firebase.",
+      "description": "Local V2 checks only. Each example works independently without writing data. The response and validation probes are excluded from the public API.",
       "item": [
         {
-          "name": "Anonymous request",
+          "name": "200 · Hello World",
           "protocolProfileBehavior": {
-            "followRedirects": false
-          },
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v2/smoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v2",
-                "smoke"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
-                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/plain'));",
-                  "pm.test('Anonymous request', () => {",
-                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
-                  "    pm.expect(pm.response.text()).to.equal('no seagulls allowed in v2');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Anonymous request",
-              "originalRequest": {
-                "method": "GET",
-                "header": [],
-                "url": "{{baseUrl}}/api/v2/smoke"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "text/plain; charset=utf-8"
-                },
-                {
-                  "key": "WWW-Authenticate",
-                  "value": "Bearer"
-                }
-              ],
-              "body": "no seagulls allowed in v2"
-            }
-          ]
-        },
-        {
-          "name": "Legacy access alone",
-          "protocolProfileBehavior": {
-            "followRedirects": false
-          },
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "AppToken",
-                "value": "{{legacyAccess}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v2/smoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v2",
-                "smoke"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
-                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/plain'));",
-                  "pm.test('Legacy access alone', () => {",
-                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
-                  "    pm.expect(pm.response.text()).to.equal('no seagulls allowed in v2');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Legacy access alone",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "AppToken",
-                    "value": "{{legacyAccess}}"
-                  }
-                ],
-                "url": "{{baseUrl}}/api/v2/smoke"
-              },
-              "status": "Unauthorized",
-              "code": 401,
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "text/plain; charset=utf-8"
-                },
-                {
-                  "key": "WWW-Authenticate",
-                  "value": "Bearer"
-                }
-              ],
-              "body": "no seagulls allowed in v2"
-            }
-          ]
-        },
-        {
-          "name": "Caller without V2 access",
-          "protocolProfileBehavior": {
-            "followRedirects": false
-          },
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "X-Local-Caller",
-                "value": "denied"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v2/smoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v2",
-                "smoke"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
-                  "pm.test('Caller without V2 access', () => {",
-                  "    pm.expect(pm.response.text()).to.equal('');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "response": [
-            {
-              "name": "Caller without V2 access",
-              "originalRequest": {
-                "method": "GET",
-                "header": [
-                  {
-                    "key": "X-Local-Caller",
-                    "value": "denied"
-                  }
-                ],
-                "url": "{{baseUrl}}/api/v2/smoke"
-              },
-              "status": "Forbidden",
-              "code": 403,
-              "header": [],
-              "body": ""
-            }
-          ]
-        },
-        {
-          "name": "Allowed synthetic member",
-          "protocolProfileBehavior": {
-            "followRedirects": false
+            "followRedirects": false,
+            "disableCookies": true
           },
           "request": {
             "method": "GET",
@@ -742,17 +554,7 @@
                 "value": "{{caller}}"
               }
             ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v2/smoke",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v2",
-                "smoke"
-              ]
-            }
+            "url": "{{baseUrl}}/api/v2/smoke"
           },
           "event": [
             {
@@ -761,17 +563,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
-                  "pm.test('Allowed synthetic member', () => {",
-                  "    pm.expect(pm.response.json()).to.eql({version: 2});",
-                  "});"
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Version 2', () => pm.expect(pm.response.json().version).to.equal(2));"
                 ]
               }
             }
           ],
           "response": [
             {
-              "name": "Allowed synthetic member",
+              "name": "200 · Hello World",
               "originalRequest": {
                 "method": "GET",
                 "header": [
@@ -793,6 +593,952 @@
               "body": "{\n  \"version\": 2\n}"
             }
           ]
+        },
+        {
+          "name": "200 · JSON fields and UTC time",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('UTC timestamp, explicit null, string state and identifier', () => {",
+                  "    const row = pm.response.json();",
+                  "    pm.expect(row.id).to.equal('40000000-0000-0000-0000-000000000001');",
+                  "    pm.expect(row.createdAt).to.equal('2026-06-01T12:00:00Z');",
+                  "    pm.expect(row.completedAt).to.equal(null);",
+                  "    pm.expect(row.state).to.equal('inProgress');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "200 · JSON fields and UTC time",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"id\": \"40000000-0000-0000-0000-000000000001\",\n  \"createdAt\": \"2026-06-01T12:00:00Z\",\n  \"completedAt\": null,\n  \"state\": \"inProgress\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "204 · Valid input, no content",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"Towels\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));",
+                  "pm.test('No body or content type', () => {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "    pm.expect(pm.response.headers.has('Content-Type')).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "204 · Valid input, no content",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/validate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemName\": \"Towels\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "304 · Not modified",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=unchanged"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('304 Not Modified', () => pm.response.to.have.status(304));",
+                  "pm.test('No body or content type', () => {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "    pm.expect(pm.response.headers.has('Content-Type')).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "304 · Not modified",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=unchanged"
+              },
+              "status": "Not Modified",
+              "code": 304,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "400 · Invalid fields",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"itemName\": \"\",\n  \"quantity\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code is validationFailed', () => pm.expect(pm.response.json().code).to.equal('validationFailed'));",
+                  "pm.test('Errors for both fields', () => {",
+                  "    const fields = pm.response.json().errors;",
+                  "    pm.expect(fields).to.have.keys('itemName', 'quantity');",
+                  "    pm.expect(fields.itemName[0]).to.be.a('string').and.not.empty;",
+                  "    pm.expect(fields.quantity[0]).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 · Invalid fields",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/validate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"itemName\": \"\",\n  \"quantity\": 0\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"validationFailed\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\",\n  \"errors\": {\n    \"itemName\": [\n      \"Invalid value.\"\n    ],\n    \"quantity\": [\n      \"Invalid value.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "400 · Malformed JSON",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"itemName\":",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code is invalidJson', () => pm.expect(pm.response.json().code).to.equal('invalidJson'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "400 · Malformed JSON",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/validate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"itemName\":",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"invalidJson\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "401 · No session",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/v2/smoke"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is authenticationRequired', () => pm.expect(pm.response.json().code).to.equal('authenticationRequired'));",
+                  "pm.test('Bearer challenge and message', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "    pm.expect(pm.response.json().detail).to.equal('no seagulls allowed in v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "401 · No session",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"code\": \"authenticationRequired\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\",\n  \"detail\": \"no seagulls allowed in v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "401 · Legacy access alone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Error code is authenticationRequired', () => pm.expect(pm.response.json().code).to.equal('authenticationRequired'));",
+                  "pm.test('Bearer challenge and message', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "    pm.expect(pm.response.json().detail).to.equal('no seagulls allowed in v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "401 · Legacy access alone",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"code\": \"authenticationRequired\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\",\n  \"detail\": \"no seagulls allowed in v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "403 · Access denied",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "denied"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Error code is forbidden', () => pm.expect(pm.response.json().code).to.equal('forbidden'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "403 · Access denied",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "denied"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"code\": \"forbidden\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "404 · Missing resource",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=missing"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Error code is notFound', () => pm.expect(pm.response.json().code).to.equal('notFound'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "404 · Missing resource",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=missing"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"code\": \"notFound\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "409 · State conflict",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=conflict"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Error code is conflict', () => pm.expect(pm.response.json().code).to.equal('conflict'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "409 · State conflict",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=conflict"
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"code\": \"conflict\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "412 · Stale edit",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=stale"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('412 Precondition Failed', () => pm.response.to.have.status(412));",
+                  "pm.test('Error code is preconditionFailed', () => pm.expect(pm.response.json().code).to.equal('preconditionFailed'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "412 · Stale edit",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=stale"
+              },
+              "status": "Precondition Failed",
+              "code": 412,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Precondition Failed\",\n  \"status\": 412,\n  \"code\": \"preconditionFailed\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "415 · Unsupported media type",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "Towels",
+              "options": {
+                "raw": {
+                  "language": "text"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('415 Unsupported Media Type', () => pm.response.to.have.status(415));",
+                  "pm.test('Error code is unsupportedMediaType', () => pm.expect(pm.response.json().code).to.equal('unsupportedMediaType'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "415 · Unsupported media type",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/validate",
+                "body": {
+                  "mode": "raw",
+                  "raw": "Towels",
+                  "options": {
+                    "raw": {
+                      "language": "text"
+                    }
+                  }
+                }
+              },
+              "status": "Unsupported Media Type",
+              "code": 415,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unsupported Media Type\",\n  \"status\": 415,\n  \"code\": \"unsupportedMediaType\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "429 · Rate limit",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=limited"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('429 Too Many Requests', () => pm.response.to.have.status(429));",
+                  "pm.test('Error code is rateLimited', () => pm.expect(pm.response.json().code).to.equal('rateLimited'));",
+                  "pm.test('Wait 30 seconds', () => pm.expect(pm.response.headers.get('Retry-After')).to.equal('30'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "429 · Rate limit",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=limited"
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "30"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Too Many Requests\",\n  \"status\": 429,\n  \"code\": \"rateLimited\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "500 · Unexpected failure",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=exception"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('500 Internal Server Error', () => pm.response.to.have.status(500));",
+                  "pm.test('Error code is internalError', () => pm.expect(pm.response.json().code).to.equal('internalError'));",
+                  "pm.test('No internal details', () => pm.expect(pm.response.json()).to.have.keys('type', 'status', 'title', 'code', 'correlationId'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "500 · Unexpected failure",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=exception"
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Internal Server Error\",\n  \"status\": 500,\n  \"code\": \"internalError\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "503 · Temporary outage",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke/response?scenario=busy"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('503 Service Unavailable', () => pm.response.to.have.status(503));",
+                  "pm.test('Error code is serviceUnavailable', () => pm.expect(pm.response.json().code).to.equal('serviceUnavailable'));",
+                  "pm.test('Wait 30 seconds', () => pm.expect(pm.response.headers.get('Retry-After')).to.equal('30'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "503 · Temporary outage",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke/response?scenario=busy"
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "Retry-After",
+                  "value": "30"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Service Unavailable\",\n  \"status\": 503,\n  \"code\": \"serviceUnavailable\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 400) {",
+              "    pm.test('Safe Problem Details with a server correlation ID', () => {",
+              "        pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+              "        const problem = pm.response.json();",
+              "        pm.expect(problem.status).to.equal(pm.response.code);",
+              "        pm.expect(problem.type).to.equal('about:blank');",
+              "        pm.expect(problem.title).to.be.a('string').and.not.empty;",
+              "        pm.expect(problem.correlationId).to.match(/^[0-9a-f]{32}$/);",
+              "        pm.expect(['type', 'title', 'status', 'detail', 'code', 'errors', 'correlationId']).to.include.members(Object.keys(problem));",
+              "    });",
+              "}"
+            ]
+          }
         }
       ]
     }

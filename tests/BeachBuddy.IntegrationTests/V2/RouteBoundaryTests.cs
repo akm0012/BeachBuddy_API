@@ -41,10 +41,9 @@ public class RouteBoundaryTests(TestDatabase database)
 
         foreach (var response in new[] { missing, legacy, mixedCase })
         {
-            response.StatusCode.ShouldBe(Unauthorized);
             response.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
-            (await response.Content.ReadAsStringAsync(cancellation)).ShouldBe("no seagulls allowed in v2");
-            response.Content.Headers.ContentType?.MediaType.ShouldBe("text/plain");
+            var problem = await response.CheckProblem(Unauthorized, "authenticationRequired");
+            problem.GetProperty("detail").GetString().ShouldBe("no seagulls allowed in v2");
         }
     }
 
@@ -56,7 +55,7 @@ public class RouteBoundaryTests(TestDatabase database)
 
         using var response = await client.GetAsync(Probe, TestContext.Current.CancellationToken);
 
-        response.StatusCode.ShouldBe(Forbidden);
+        await response.CheckProblem(Forbidden, "forbidden");
     }
 
     [Fact]
@@ -67,14 +66,15 @@ public class RouteBoundaryTests(TestDatabase database)
 
         var paths = api.Routes.Select(route => "/" + route.RoutePattern.RawText?.TrimStart('/')).ToArray();
         paths.ShouldContain("/api/items");
-        paths.ShouldNotContain(path => path.Equals(Probe, StringComparison.OrdinalIgnoreCase));
+        paths.ShouldNotContain(path => path.StartsWith(Probe, StringComparison.OrdinalIgnoreCase));
         using var anonymous = api.NewClient(authorized: false);
         anonymous.DefaultRequestHeaders.Add("AppToken", "local");
         anonymous.DefaultRequestHeaders.Add("X-Local-Caller", "member");
-        await anonymous.Send(Get, Probe, Unauthorized);
+        using var rejected = await anonymous.GetAsync(Probe, TestContext.Current.CancellationToken);
+        await rejected.CheckProblem(Unauthorized, "authenticationRequired");
         await anonymous.Send(Get, "/api/scores", Unauthorized);
         using var response = await client.GetAsync(Probe, TestContext.Current.CancellationToken);
-        response.StatusCode.ShouldBe(Forbidden);
+        await response.CheckProblem(Forbidden, "forbidden");
     }
 
     [Fact]

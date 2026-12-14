@@ -14,6 +14,21 @@ The script selects the SDK under `$HOME/.dotnet/beachbuddy-10` if installed ther
 
 Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/) and check for `"mode":"local"` and six members. This separate host needs no Docker, database setup, credentials or application settings. **Do not run the main BeachBuddy project for this workflow.** Its startup can migrate a database and start a timer.
 
+## Review V2 responses
+
+In Andrew’s **Beach Buddy API v2** collection, open **Responses and errors** and choose **Send**. The desktop requests use localhost and synthetic callers directly. No environment selection is needed. For a fresh checkout, import the files below, select **Beach Buddy • Local only** and use the **V2** folder. Both sets of examples work in any order without changing data or sending notifications.
+
+| Try | What to check |
+|---|---|
+| **200 · JSON fields and UTC time** | `createdAt` ends in `Z`, `completedAt` is null and `state` is `inProgress`. |
+| **204 · Valid input, no content** and **304 · Not modified** | Empty response, with no JSON to decode. |
+| **400 · Invalid fields** and **400 · Malformed JSON** | Compare `validationFailed` and its two field errors with `invalidJson`. |
+| **401 · No session** and **403 · Access denied** | Only 401 includes the Bearer challenge. Both have a code and correlation ID. |
+| **404**, **409**, **412** and **415** | Compare the [error codes and client actions](api-v2-foundation.md#errors-and-client-actions). |
+| **429**, **500** and **503** | 429 and 503 give a retry delay. The simulated 500 hides internal details. Send twice to see different correlation IDs. |
+
+Inspect **Test Results** as well as **Body** and **Headers**. A deliberate error status should still have passing tests. For subsequent API changes, follow the [pre-merge review steps](decisions/0009-upgrade-and-local-review.md#reviewing-future-endpoints).
+
 ## Send the first request
 
 1. In Postman Desktop, choose **Import** and select both the [collection](../../postman/BeachBuddy.Local.postman_collection.json) and [environment](../../postman/BeachBuddy.Local.postman_environment.json) from the repository's `postman/` folder. Keep them local. You can leave any previous collection untouched.
@@ -31,12 +46,12 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with both folders in the saved order for one iteration. Expect **10 requests and 28 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with both folders in the saved order for one iteration. Expect **22 requests and 69 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
 | Legacy | The write changes the target identified by `scoreId` and `targetUserId`. A negative count returns 400 and `unknownScoreId` returns 404. Neither changes the score or adds another event. The open Beach List returns Towels, then Ice. |
-| V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and plain text. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
+| V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and Problem Details. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -46,8 +61,8 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 
 | Method | Allowed API paths |
 |---|---|
-| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke` |
-| POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}` |
+| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response` |
+| POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate` |
 
 Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
 

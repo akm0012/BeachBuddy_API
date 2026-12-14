@@ -8,6 +8,8 @@ Use the existing six roster IDs. [Firebase phone verification](decisions/0008-v2
 
 ## Common behavior
 
+The [V2 response contract](api-v2-foundation.md#v2-response-contract) implements the JSON and error conventions. Apply these to the proposed operations as they land.
+
 - Use HTTPS, short-lived bearer access tokens and server-side membership and role checks. Validate issuer, audience, expiry and scopes. Deny by default. All six members may change scores and set reminders for all six, including themselves. Keep authorization for unrelated actions separate. Keep management outside member routes. See [OWASP REST guidance](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html).
 - Publish OpenAPI and sanitized fixtures alongside the implementation. Use camelCase JSON, offset-aware UTC timestamps, a named beach zone, explicit units, stable string enums and documented nullability. Unknown event versions should trigger a safe refresh. Preserve backwards compatibility for additive fields.
 - Require a client-generated `Idempotency-Key` for non-idempotent creates and adjustments. Scope it to actor and operation. Store the payload fingerprint and original result in the write transaction for a defined retry window. Same key and body return the original outcome. Conflicting reuse returns 409. Use entity versions and `If-Match` for edits and deletes, with 412 prompting a refresh.

@@ -1,14 +1,50 @@
+using System.ComponentModel.DataAnnotations;
 using BeachBuddy.V2;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BeachBuddy.Local;
 
-// Available only when the isolated host explicitly enables the probe.
+// Available only when the isolated host explicitly enables the probe. No writes or provider calls.
 public sealed class SmokeController : ApiV2Controller
 {
     [HttpGet("smoke")]
     public IActionResult Get() => Ok(new { version = 2 });
+
+    [HttpGet("smoke/response")]
+    public IActionResult ResponseExample(string? scenario = null)
+    {
+        switch (scenario)
+        {
+            case null:
+                return Ok(new SampleResponse(
+                    Guid.Parse("40000000-0000-0000-0000-000000000001"),
+                    new DateTimeOffset(2026, 6, 1, 8, 0, 0, TimeSpan.FromHours(-4)),
+                    null, SampleState.InProgress));
+            case "unchanged": return StatusCode(304);
+            case "missing": return NotFound();
+            case "conflict": return Conflict(new { detail = "synthetic internal conflict" });
+            case "stale": return StatusCode(412);
+            case "limited":
+            case "busy":
+                Response.Headers.RetryAfter = "30";
+                return StatusCode(scenario == "limited" ? 429 : 503);
+            case "exception": throw new InvalidOperationException("synthetic provider failure");
+            default: return BadRequest();
+        }
+    }
+
+    [HttpPost("smoke/validate")]
+    public IActionResult Validate([FromBody] SampleInput input) => NoContent();
+
+    public sealed class SampleInput
+    {
+        [Required] public string? ItemName { get; init; }
+        [Range(1, 10)] public int Quantity { get; init; }
+    }
+
+    private enum SampleState { InProgress }
+    private sealed record SampleResponse(Guid Id, DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, SampleState State);
 }
 
 internal sealed class ProbeAccessHandler : AuthorizationHandler<ApiV2.Access>

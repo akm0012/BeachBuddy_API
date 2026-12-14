@@ -20,25 +20,28 @@ internal static class ApiV2
             policy.RequireAuthenticatedUser().AddRequirements(new Access())));
     }
 
-    internal static async Task AuthorizeAsync(HttpContext context, Func<Task> next)
+    // Covers policy failures and routing errors that never reach MVC.
+    internal static async Task InvokeAsync(HttpContext context, Func<Task> next)
     {
-        var authorization = context.RequestServices.GetRequiredService<IAuthorizationService>();
-        var result = await authorization.AuthorizeAsync(context.User, context, Policy);
-        if (result.Succeeded)
+        var response = context.Response;
+        try
         {
-            await next();
-            return;
+            var authorization = context.RequestServices.GetRequiredService<IAuthorizationService>();
+            var result = await authorization.AuthorizeAsync(context.User, context, Policy);
+            if (result.Succeeded)
+                await next();
+            else
+                response.StatusCode = context.User.Identity?.IsAuthenticated == true
+                    ? StatusCodes.Status403Forbidden : StatusCodes.Status401Unauthorized;
+        }
+        catch (Exception error) when (!response.HasStarted && !context.RequestAborted.IsCancellationRequested)
+        {
+            response.Clear();
+            response.StatusCode = error is BadHttpRequestException badRequest
+                ? badRequest.StatusCode : StatusCodes.Status500InternalServerError;
         }
 
-        if (context.User.Identity?.IsAuthenticated == true)
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return;
-        }
-
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        context.Response.Headers.WWWAuthenticate = "Bearer";
-        context.Response.ContentType = "text/plain; charset=utf-8";
-        await context.Response.WriteAsync("no seagulls allowed in v2", context.RequestAborted);
+        if (!response.HasStarted && response.StatusCode >= 400)
+            await V2Problems.WriteAsync(context, response.StatusCode);
     }
 }

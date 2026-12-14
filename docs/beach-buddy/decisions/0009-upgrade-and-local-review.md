@@ -30,4 +30,6 @@ Allow only the selected local routes. Reject external targets, redirects and dat
 
 ## Reviewing future endpoints
 
-Include a runnable request, synthetic success and relevant failure examples, response assertions and matching automated tests in the same PR as each new or changed endpoint. Describe the expected state change, how to reset it and any Android V3 or SwiftUI impact. Update the OpenAPI contract once available. Preserve historical examples for deliberate legacy differences under [decision 0007](0007-api-v2.md).
+Andrew reviews API changes manually in **Beach Buddy API v2** before merge. Update affected requests there and in the [versioned collection](../../../postman/BeachBuddy.Local.postman_collection.json). Include synthetic success and relevant failure examples, response assertions and matching automated tests in the same PR. Shared response and authentication changes count too. Keep existing personal requests intact. For internal changes that leave the contract unchanged, run the relevant saved requests and explain what they verify.
+
+Give the reviewer the [startup command](../local-api.md), request names, expected status and body, any state change or reset, and Android V3 or SwiftUI impact. Record the manual and automated results separately. Update OpenAPI once available. Preserve historical examples for deliberate legacy differences under [decision 0007](0007-api-v2.md).
