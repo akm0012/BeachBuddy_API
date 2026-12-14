@@ -4,7 +4,7 @@
 
 **Accepted direction** — [API V2](decisions/0007-api-v2.md) is the new contract for Android V3 and SwiftUI. The prefix is `/api/v2`. The [first release scope](decisions/0001-v1-scope.md) is unchanged. Resource names, authentication and delivery details below remain proposals unless covered by a specific decision.
 
-Use the existing six roster IDs. Derive the authenticated caller from a personal session or enrolled tablet. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
+Use the existing six roster IDs. [Firebase phone verification](decisions/0008-v2-beach-list.md#sign-in-and-recovery) establishes the caller’s identity. Require an active session linked to an authorized roster member and enforce the tablet’s limited permissions. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
 
 ## Common behavior
 
@@ -20,14 +20,15 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /me` | Authenticated identity, membership, capabilities and display mode. Identity enrollment is provider-specific. No phone lookup in ordinary API calls. |
+| `GET /me` | Authenticated identity, membership, capabilities and display mode. No phone lookup or SMS code in ordinary API calls. |
 | `GET /members` and `GET /members/{id}/photo` | Minimal authorized roster and images. Use stable roster IDs and names. Keep phone numbers and device addresses private. For the dashboard, expose only the profile inputs or computed estimates needed for the existing skin-type calculation. |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
-| `GET /requests?view=board` | Open and completed-on-current-beach-day rows, revision, zone and day bounds. Stable ordering by time then ID. 200 or 304. History beyond today is a separate product decision. |
-| `POST /requests` | Trimmed name, 1–50 characters, positive integer quantity default 1. For personal phones use the signed-in requester. Proposed tablet flow accepts a roster-validated `requestedByMemberId`, retaining the paired device as the actual caller. Server sets creation time. 201 with resource, location, version and minimal requester projection. |
-| `PUT /requests/{id}/completion` | [Completion is permanent](decisions/0006-api-review.md#beach-list). First successful change stamps server time and actor. Replay preserves the timestamp and emits no second event. Return 200 with the current row. Create a new request if the item is needed again. |
-| `DELETE /requests/{id}` | Owner or authorized member under agreed policy. Guard by version. 204 and a removal event. No implicit delete-by-name. |
+| `GET /requests?view=board` | Open requests plus [Completed Today](decisions/0008-v2-beach-list.md#completed-today-and-retention), revision, zone and day bounds. Stable ordering by time then ID. Invalidate yesterday’s representation at Eastern midnight even without a write. 200 or 304. Retain older records outside this view. |
+| `POST /requests` | Trimmed name, 1–50 characters, positive integer quantity default 1. Derive the [requester from the signed-in member](decisions/0008-v2-beach-list.md#who-acted-and-who-requested-the-item) on both devices. No requester override. Server sets creation time. 201 with resource, location, version and minimal requester projection. |
+| Edit a request by ID | [Any member can correct an open item’s name or quantity](decisions/0008-v2-beach-list.md#communal-edits). Preserve the requester. Reject changes to completed or removed items. |
+| `PUT /requests/{id}/completion` | Any signed-in member can check off an open request. Preserve the requester and record the member completing it and the server time. [Completion is permanent](decisions/0006-api-review.md#beach-list). Replay preserves both attributions and the timestamp and emits no second event. Return 200 with the current row. |
+| `DELETE /requests/{id}` | Any signed-in member can remove one open request by ID after client confirmation. Retain the record and omit it from subsequent board reads. Reject deletion after completion. No matching by name or bulk clear. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
 | `POST /games/{gameId}/members/{memberId}/adjustments` | Any member or authorized shared tablet may adjust the target member’s score. Use a signed nonzero integer, idempotency key and atomic update with a zero floor and upper bound. 200 revised score and revision. 409 if invalid for current total. |
@@ -79,7 +80,7 @@ Store a domain event and the mutation in one database transaction. A background 
 | Proposed event | Audience and display | Recovery |
 |---|---|---|
 | `request.created` | Authorized group installations. Optional visible alert and V2-style grouped dashboard notice. Suppress the author’s duplicate alert by policy. | GET board on receipt, tap or resume. Resolve current status before showing old additions. |
-| `request.completed`, `request.removed` | Same group, refresh hint only. | GET board includes today’s completions. Drop older revisions. |
+| Request edits, removals and `request.completed` | Same group, refresh hint only on actual changes. | Replace the board, including corrected items and today’s completions. Drop removed items and older revisions. |
 | `game.created`, `score.changed` | Same group. Refresh score projections. | GET leaderboard or dashboard. Do not reapply deltas on the client. |
 | `dashboard.refreshRequested` | Paired displays under agreed scope. | Fetch dashboard once, throttle bursts. No echo broadcast. |
 | `reminder.dryDue`, `reminder.reapplyDue` | Only eligible personal installations of the selected recipient. Generic lock-screen text. | Check active cycle, stage and expiry before sending. Deep link to authenticated status. Suppress obsolete cycles. |

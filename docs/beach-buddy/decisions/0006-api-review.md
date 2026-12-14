@@ -19,6 +19,8 @@ These decisions guide subsequent changes. The current API still has the behavior
 | First completion | Set the completed flag and UTC completion time. Send one silent refresh after saving. |
 | Attempt to reopen | Keep the original completion flag and time. No write or refresh. |
 
+**Legacy scope** — The table describes the unversioned update action. [Decision 0008](0008-v2-beach-list.md#communal-edits) locks completed requests in API V2, including their name and quantity.
+
 For compatibility, retain the data-only `RequestedItemCompleted` signal for actual changes. Both Android handlers recognize it as a request to fetch the list. This avoids a new event that older clients would ignore. It does not establish delivery or a permanent event name for the future API. Test event counts and the resulting list after a second client reads it in [#45](https://github.com/akm0012/BeachBuddy_API/issues/45).
 
 **Completion is permanent** · [Andrew’s decision in #23](https://github.com/akm0012/BeachBuddy_API/issues/23#issuecomment-7684809376). A completed request never returns to the open list. Keep its original completion time on retries and later permitted edits. If someone needs the same item again, create a new request with its own ID, `isRequestCompleted = false` and `completedDateTime = null`. Its first completion gets a new UTC timestamp. The original stays in “Completed Today” while its own timestamp falls within that day.

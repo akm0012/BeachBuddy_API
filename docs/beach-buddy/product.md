@@ -6,6 +6,8 @@
 
 [Decision 0001](decisions/0001-v1-scope.md) covers the six-person roster, device priorities and permissions. The Android tablet opens Dashboard first and Beach List second. All six will submit requests on iPhone. Both the tablet and iPhone need an add-item action. Every member can change another member’s score and set another member’s reminder. Preserve current personalized calculations and fixed skin types. Defer iPad and TV-specific work.
 
+**Shared Beach List** — [Decision 0008](decisions/0008-v2-beach-list.md) credits creation and completion to the member signed in on the phone or tablet. Any member can edit the name or quantity of any open item, delete it or check it off. Completed items are locked. At Eastern midnight, yesterday’s completions leave the board, open items remain and the server keeps the records.
+
 **Existing source** — One shared roster, one Beach List, game scores and a Siesta Key dashboard. The code has a separate inventory table, but the native list uses requested items. No account selection, sign-in, trip, group boundary, location picker or self-service member creation was found. The current apps can act on displayed members. Text commands identify people by phone.
 
 ## What people do today
@@ -36,10 +38,9 @@ V2 can receive list, score and remote refresh events. Pulling down on its dashbo
 
 | Area | Proposed rule | Example acceptance check |
 |---|---|---|
-| Membership | Use the fixed six records. Bind each phone to its member and pair the tablet for shared actions. | A paired tablet can submit items and change scores without becoming a private reminder destination. |
+| Membership | Use the fixed six records. Give the shared tablet a limited session through the same sign-in flow as a phone. | A signed-in tablet can submit items and change scores without becoming a private reminder destination. |
 | Beach | Start with Siesta Key. Use a named beach time zone for day and sun calculations. Show observation time and a stale or unavailable state per source. | A provider failure leaves valid forecasts visible and never appears as a fresh green flag. |
 | Beach List | Keep each request distinct, default quantity one and require a positive integer. Complete once by ID. Confirm destructive actions. | Two identical requests survive independently. Completing one on Android leaves one open on iOS and one in today’s history. |
-| History | Use a shared calendar day in the beach zone, with an inclusive start and exclusive next midnight. Separate client cache retention from server retention. | A newly installed phone sees earlier completions. A request completed at midnight appears on one day only. |
 | Games | Allow each member to adjust any member’s score. Prefer total wins descending, then a deterministic name and ID tie-break. Display the best game separately. Keep counts nonnegative. | Two games at four wins each outrank one at six. Two simultaneous increments produce two additional wins. |
 | Reminders | Any member can set a reminder for any member. Reapplication replaces the selected person’s prior cycle. Offer cancellation and show due times and permission state. | A second application invalidates old pending alerts. Only that person’s opted-in installations can be targeted. |
 | Notifications | Distinguish shared alerts from private reminders. Respect permission and sound choices. Fetch current state on open, resume and pull. | With notifications disabled the same list, scores and reminder status are available on demand. |

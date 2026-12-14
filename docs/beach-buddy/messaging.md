@@ -26,7 +26,7 @@ Line numbers refer to `Twilio/TwilioWebhookRepository.cs`. The shorthand below i
 |---|---|---|
 | Free text, optional leading integer (153–201) | Default quantity one. Create with sender and UTC time, broadcast a visible addition and text confirmation. Unrecognized commands also fall through here. | Native request form with positive quantity, authenticated member, API confirmation and shared event. |
 | `list` (112, 233–245) | Send open names and quantities or empty state. | Native shared list refreshed via REST. |
-| `remove` plus name (106, 203–231) | Delete all exact-name matches, potentially including completed duplicates. Reply with count and signal removal. | Select by stable ID. Confirm deletion and send an event only when state changes. |
+| `remove` plus name (106, 203–231) | Delete all exact-name matches, potentially including completed duplicates. Reply with count and signal removal. | [Any member can delete one open request by ID](decisions/0008-v2-beach-list.md#communal-edits). Confirm the choice and keep completed rows locked. |
 | `NukeFromOrbit` (120, 218–219) | Clear open entries despite help text saying all. Broadcast removal. | Default to no bulk action. If retained require an authorized role, preview, confirmation and audit. |
 | `add game` (138, 356–395) | Require 1–15 characters. Create a zero score for each person. Text confirmation. No score event here. | One shared game-creation operation with uniqueness, consistent validation and broadcast. |
 | Signed change with optional user and game name (82, 397–475) | Target sender or first matching name. Parse signed number, update and broadcast. Negative branch checks the delta, allowing an underflow of the total. | Authorized integer adjustments by IDs, zero floor and retry protection. Decide if jumps larger than one are useful. |
@@ -57,9 +57,11 @@ Line numbers refer to `Twilio/TwilioWebhookRepository.cs`. The shorthand below i
 
 ## Retirement checklist for a later authorized phase
 
+Retirement covers legacy Twilio commands and reminders. [Firebase verification texts](decisions/0008-v2-beach-list.md#sign-in-and-recovery) serve sign-in only and remain separate from Twilio and the choice of push provider.
+
 1. Validate every retained outcome on its intended V1 surface. All six plan to use iPhones for submissions. Prove native creation and completion on iPhone and the shared Android tablet, including recipient-specific reminders. Record explicit decisions for the rest. Confirm all six have enrolled and can use the replacement before retirement. Do not infer ownership from a display name or phone substring.
 2. Route HTTP and temporarily retained commands through the same business operations. Roll out per-user delivery selection and ensure each reminder stage uses a single channel. Reconcile pending in-memory timers before any process restart or cutover.
-3. Observe an agreed period with no required SMS usage and test recovery with Twilio entirely unavailable. Confirm that status checks, startup and reminder processing no longer need it. Keep a time-limited rollback path until sign-off.
+3. Observe an agreed period with no required Twilio usage and test recovery with Twilio entirely unavailable. Confirm that status checks, startup and reminder processing no longer need it. Keep a time-limited rollback path until sign-off.
 4. Only after separate approval, disable the webhook and outbound jobs, remove the exception, Twilio adapters, package references, configuration, provider-specific health fields, help text and obsolete handler tests. Verify no direct or indirect runtime references remain.
 5. Remove phone fields from new responses, caches and sample data. Migrate current storage after compatibility and retention checks. Review existing migrations, Git history and backups separately. Do not rewrite applied migrations or repository history as incidental cleanup.
 6. Review dedicated vs shared provider assets before revoking credentials, releasing a number or closing billing. Confirm zero outbound attempts and expected charges afterward. None of these changes have been performed.

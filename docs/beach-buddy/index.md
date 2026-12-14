@@ -4,7 +4,7 @@
 
 Start with the [first release scope](decisions/0001-v1-scope.md), [API V2 direction](decisions/0007-api-v2.md) and [roadmap](roadmap.md). Build `/api/v2` for the Android V3 tablet and SwiftUI iPhone app. Use Android V2 and the unversioned API as references. TV and iPad come later.
 
-The group uses an always-visible beach dashboard, a shared list of requests and a game leaderboard. The intended destination is one .NET REST API with native Android and iOS clients, private push reminders and no SMS dependency. Free hosting is conditional.
+The group uses an always-visible beach dashboard, a shared list of requests and a game leaderboard. The intended destination is one .NET REST API with native Android and iOS clients and private push reminders. [Firebase phone sign-in](decisions/0008-v2-beach-list.md#sign-in-and-recovery) uses SMS for verification. Legacy Twilio commands and reminders will retire separately. Free hosting is conditional.
 
 ## Read only what the task needs
 

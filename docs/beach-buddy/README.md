@@ -40,6 +40,6 @@ Beach Buddy serves one permanent group of six friends and family. All six will u
 
 Start with the [API instructions](../../AGENTS.md) or the `AGENTS.md` in `BeachBuddy_v3` or `BeachBuddy_iOS`. All three point to the same [handbook index](index.md). Keep shared decisions here and Android V2 read-only. See [decision 0002](decisions/0002-shared-handbook.md) for how to use the handbook from another checkout.
 
-Product decisions are recorded. Enrollment, tablet attribution, reminder delivery details and the technical design remain proposals. The [roadmap](roadmap.md) prioritizes the iPhone and Android tablet together.
+[Beach List decisions](decisions/0008-v2-beach-list.md) cover signed-in attribution, edits and deletion of open items, locked completions and the Eastern midnight rollover. Both clients will use [Firebase phone verification](decisions/0008-v2-beach-list.md#sign-in-and-recovery) and stay signed in across visits. The [roadmap](roadmap.md) prioritizes the iPhone and Android tablet together.
 
 **Discovery scope** — The 12 December source review covered the working copies, local edits, selected committed files and tracked configuration patterns. It involved no builds, application tests, live calls, database access, deployment, credential validation, provider changes or Twilio removal. Public vendor guidance is linked where it affects recommendations. No private endpoint, personal contact information or credential values are included.

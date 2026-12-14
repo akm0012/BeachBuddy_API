@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Roadmap](roadmap.md)
 
-**Confirmed direction from the owner** — Develop Android V3 and native SwiftUI against [API V2](decisions/0007-api-v2.md). Android V2 stays read-only as a reference for product behavior. Replace SMS and Twilio dependencies, support push on both platforms and consider cloud hosting if free.
+**Confirmed direction from the owner** — Develop Android V3 and native SwiftUI against [API V2](decisions/0007-api-v2.md). Android V2 stays read-only as a reference for product behavior. Replace legacy Twilio commands and reminders, support push on both platforms and consider cloud hosting if free. Firebase verification texts are a separate sign-in choice.
 
 ## Accepted product decisions
 
@@ -10,11 +10,13 @@
 
 | ID | Confirmed scope | Remaining design work |
 |---|---|---|
-| 01 | One fixed roster of six. No multi-group support in V1. | Choose a simple way to associate personal devices with the six existing records. |
-| 02 | Any member can update any member’s score or set a reminder for them, including self. | Choose how the shared tablet identifies actions. Set cancellation, deletion and notification preferences separately. |
+| 01 | One fixed roster of six. [Sign-in and recovery](decisions/0008-v2-beach-list.md#sign-in-and-recovery) preserve the same membership across devices. | Verify that replacing a phone retains the existing roster entry. |
+| 02 | Any member can update any member’s score or set a reminder for them, including self. [#53](https://github.com/akm0012/BeachBuddy_API/issues/53#issuecomment-7687248455) credits Beach List creation and completion to the signed-in member on either device. No requester picker. | Keep tablet access limited to shared actions. Set reminder cancellation and notification preferences separately. |
 | 03 | Android tablet dashboard first, Beach List second. Android TV, Apple TV and iPad are deferred. | Confirm tablet model, OS, push availability and iPhone deployment range. |
 | 04 | All six will use iPhones for submissions. Support adding on Android as well. | Verify any external scripts or operator-only SMS commands before retirement. Decide which additional iPhone controls are in V1. |
+| 05 | [0008 · Sign-in and the shared Beach List](decisions/0008-v2-beach-list.md) records [shared edits and deletion of open items](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7687132230). Completed items are locked. [Completed Today](https://github.com/akm0012/BeachBuddy_API/issues/54#issuecomment-7686776275) clears at Eastern midnight. Retain records for now. | Specify how the clients confirm deletion and handle stale changes. |
 | 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale readings. |
+| 09a | [Andrew chose Firebase phone sign-in in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687510244) and accepts occasional SMS charges. Keep members signed in until sign-out or administrative revocation. | Verify silent renewal and revocation. Schedule billing and provider setup separately. |
 | 15 | [0005 · Partial dashboard responses](decisions/0005-partial-dashboard.md) keeps available data and returns HTTP 200 with explicit nulls for missing or timed-out provider values. | Define the compatible schema, rollout and bounded client retry policy. |
 
 ## Accepted documentation decision
@@ -37,11 +39,10 @@
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |
 |---|---|---|---|
-| 05 | What determines today, history retention and deletion? | Beach zone `America/New_York`, half-open day boundaries, authoritative completed-today snapshot. Authorize removal by ID, omit bulk clear unless needed. Choose retention independently of UI. | Phase 3 |
 | 06 | Which ranking, tie-break and name rules should both apps use? | Sum wins, descending, then name and stable ID. Separate best-game subtitle. Start with 15 trimmed characters, unique within group, support ±1. Decide on larger deltas and duplicate historic names. | Phase 5 |
 | 07b | Which beach locations should be supported? | Keep Siesta Key initially and use real provider times. Retain the agreed personal calculation. | Phases 1 and 5 |
 | 08 | Are the old 20/120-minute intervals and replacement behavior desired? What lateness and duplication are acceptable? | Preserve offsets as legacy settings pending review. Replace the target’s prior cycle. Deliver to the target’s opted-in devices. Decide who can cancel, how many devices alert and how to indicate denied permission. | Phase 5 |
-| 09 | Which identity and push providers are acceptable? | Non-SMS sign-in with verified roster enrollment. Reuse Firebase Admin and FCM via APNs on iOS. Consider direct APNs if avoiding a Firebase client SDK is important. Confirm account ownership and real-device development access. | Phases 2–4 |
+| 09b | Which push provider should the clients use? | Consider Firebase Admin and FCM via APNs on iOS, or direct APNs. Confirm account ownership and real-device development access. | Phases 2–4 |
 | 10 | Are there scripts or operator integrations to account for before removing legacy routes? | Check remaining dependencies before removal. Leave unused inventory outside V2 and separate operator access from mobile access. | Before retirement |
 | 11 | Does free mean zero charges under all loads? What outages are acceptable? | Assume a hard zero cloud bill and preserve the Mac option. Agree on delivery delay, uptime, backup loss and recovery targets. Include domain and provider fees explicitly. | Phase 7 |
 
