@@ -4,7 +4,7 @@
 
 [Decision register](../decisions.md) · [Current HTTP behavior](../api-current.md) · [Legacy messaging](../messaging.md) · [Tests](../testing.md)
 
-These decisions guide subsequent changes. The current API still has the behavior captured by the characterization tests. Keep changes to the legacy routes and their regression tests together in the relevant implementation PR.
+These decisions guide subsequent changes. The current API still has the behavior captured by the characterization tests. Under [decision 0007](0007-api-v2.md), apply the relevant product rules to API V2. The legacy implementation notes below apply if those paths are touched. They do not require a round of fixes before V2 work begins.
 
 ## Beach List
 

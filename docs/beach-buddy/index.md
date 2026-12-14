@@ -2,7 +2,7 @@
 
 **Source baseline 2026-12-12 · V1 scope and handbook adopted 2026-12-13**
 
-Start a new chat with [the owner’s V1 decisions](decisions/0001-v1-scope.md) and the current status in the [roadmap](roadmap.md). Build toward one six-person group, an interactive Android tablet and iPhone list entry. Separate the historical V2 comparison from first-release requirements. TV and iPad come later.
+Start with the [first release scope](decisions/0001-v1-scope.md), [API V2 direction](decisions/0007-api-v2.md) and [roadmap](roadmap.md). Build `/api/v2` for the Android V3 tablet and SwiftUI iPhone app. Use Android V2 and the unversioned API as references. TV and iPad come later.
 
 The group uses an always-visible beach dashboard, a shared list of requests and a game leaderboard. The intended destination is one .NET REST API with native Android and iOS clients, private push reminders and no SMS dependency. Free hosting is conditional.
 
@@ -46,7 +46,7 @@ The owner reports a home Mac mini and “grok.” Android points to ngrok in V2�
 1. Open the owning repository’s `AGENTS.md` and this index. If the API is a sibling, use `../BeachBuddy_API/docs/beach-buddy/` from the client root. For a detached worktree or single checkout, locate the matching API checkout or attach the versioned handbook from that revision. Identify any missing context explicitly. Never treat the absence of a sibling as evidence that a feature does not exist.
 2. Compare the relevant baseline and local modifications with current files. Inspect only affected modules and their consumers. Preserve local changes. Maintain a short baseline note after verified releases, including client and API revisions and unresolved failures.
 3. Use the stable feature IDs in [parity](parity.md) for work items and tests. Keep original behavior visible. Add a verification date, build and test reference when a row moves from static evidence to verified. Track iPhone coverage separately once started. Deferred TV and iPad work does not block V1.
-4. For a contract change update the current contract, versioned OpenAPI and sanitized shared examples when they exist. Include rollout order and old-client support. Record material decisions in `decisions/NNNN-short-name.md`, link from [decisions](decisions.md), and mark replaced decisions as superseded.
+4. For a contract change update the affected version’s documentation, OpenAPI and synthetic examples when they exist. Identify client changes, rollout order and any intentional differences from the legacy API. Record material decisions in `decisions/NNNN-short-name.md`, link from [decisions](decisions.md), and mark replaced decisions as superseded.
 5. At handoff keep task status, verification and dependencies on the linked issues and PRs. Update the [roadmap](roadmap.md) when a phase, rollout order or migration decision changes. Link related changes across repositories. Avoid duplicating the shared handbook in each client.
 
 The source baseline had no OpenAPI file or shared fixtures. The [decision register](decisions.md) separates accepted choices from open questions. The proposed API and architecture describe possible future work. Check the current code and contract before relying on any proposed behavior.

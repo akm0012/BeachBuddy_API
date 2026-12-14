@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Roadmap](roadmap.md)
 
-**Confirmed direction from the owner** — V2 stays read-only. Develop Android V3 and native SwiftUI against a central .NET REST API. Replace all SMS and Twilio dependencies, support push on both platforms, aim for V2 functionality and consider hosting in the cloud if free. Initial discovery has no implementation or deployment authorization.
+**Confirmed direction from the owner** — Develop Android V3 and native SwiftUI against [API V2](decisions/0007-api-v2.md). Android V2 stays read-only as a reference for product behavior. Replace SMS and Twilio dependencies, support push on both platforms and consider cloud hosting if free.
 
 ## Accepted product decisions
 
@@ -29,6 +29,8 @@
 
 ## API review decisions
 
+[0007 · Build API V2 first](decisions/0007-api-v2.md) sets `/api/v2` as the target for new work. There are no reported active clients to migrate. Use unversioned routes for reference and debugging. Legacy-only repairs can wait.
+
 [0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
 
 ## Remaining decisions and proposed defaults
@@ -40,7 +42,7 @@
 | 07b | Which beach locations should be supported? | Keep Siesta Key initially and use real provider times. Retain the agreed personal calculation. | Phases 1 and 5 |
 | 08 | Are the old 20/120-minute intervals and replacement behavior desired? What lateness and duplication are acceptable? | Preserve offsets as legacy settings pending review. Replace the target’s prior cycle. Deliver to the target’s opted-in devices. Decide who can cancel, how many devices alert and how to indicate denied permission. | Phase 5 |
 | 09 | Which identity and push providers are acceptable? | Non-SMS sign-in with verified roster enrollment. Reuse Firebase Admin and FCM via APNs on iOS. Consider direct APNs if avoiding a Firebase client SDK is important. Confirm account ownership and real-device development access. | Phases 2–4 |
-| 10 | Are the inventory API, diagnostics and legacy clients used outside these repositories? | Keep inventory unchanged until usage is confirmed. Move operations behind operator access. Plan a legacy compatibility window with a defined end. | Phases 1 and 6 |
+| 10 | Are there scripts or operator integrations to account for before removing legacy routes? | Check remaining dependencies before removal. Leave unused inventory outside V2 and separate operator access from mobile access. | Before retirement |
 | 11 | Does free mean zero charges under all loads? What outages are acceptable? | Assume a hard zero cloud bill and preserve the Mac option. Agree on delivery delay, uptime, backup loss and recovery targets. Include domain and provider fees explicitly. | Phase 7 |
 
 ## Decision record convention
