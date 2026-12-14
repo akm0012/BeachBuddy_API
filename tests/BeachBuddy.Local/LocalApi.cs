@@ -1,0 +1,188 @@
+using System.Net;
+using System.Security.Claims;
+using BeachBuddy.DbContexts;
+using BeachBuddy.Entities;
+using BeachBuddy.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
+namespace BeachBuddy.Local;
+
+internal sealed class LocalApi : IAsyncDisposable
+{
+    internal const int Port = 30092;
+    private readonly IsolatedApi fixture = new();
+    private readonly SqliteConnection memory = new(new SqliteConnectionStringBuilder { DataSource = ":memory:" }.ToString());
+    private readonly SemaphoreSlim requests = new(1, 1);
+    private readonly IHost host;
+
+    internal Uri Address => new(host.Services.GetRequiredService<IServer>()
+        .Features.Get<IServerAddressesFeature>()!.Addresses.First());
+    internal int UnexpectedCalls => fixture.Providers.UnexpectedCalls;
+
+    internal static bool Accepts(string[] args, IEnumerable<string> variables) =>
+        args.Length == 0 && !variables.Any(IsOverride);
+
+    private static bool IsOverride(string key)
+    {
+        var name = key.ToUpperInvariant();
+        if (name.StartsWith("ASPNETCORE_")) name = name["ASPNETCORE_".Length..];
+        else if (name.StartsWith("DOTNET_")) name = name["DOTNET_".Length..];
+        return name is "URLS" or "HTTP_PORTS" or "HTTPS_PORTS" or "BEACHBUDDY_TEST_DATABASE" or "DATABASE_URL" ||
+               name.StartsWith("KESTREL__") || name.StartsWith("CONNECTIONSTRINGS__") || name.StartsWith("SQLCONNSTR_");
+    }
+
+    private LocalApi(int port)
+    {
+        fixture.Providers.AllowForecast = true;
+        var options = new DbContextOptionsBuilder<BeachBuddyContext>().UseSqlite(memory).Options;
+        host = fixture.Build(options, withV2Probe: true, web => web.UseKestrel(server =>
+        {
+            // Only automated checks request an ephemeral port.
+            if (port == 0) server.Listen(IPAddress.Loopback, 0);
+            else server.ListenLocalhost(port);
+        }), app => app.Use(HandleAsync));
+    }
+
+    internal static async Task<LocalApi> StartAsync(int port = Port)
+    {
+        var local = new LocalApi(port);
+        try
+        {
+            if (local.host.Services.GetServices<IHostedService>().Any(service => service is TimedHostedService))
+                throw new InvalidOperationException("The reminder worker cannot run locally.");
+            await local.memory.OpenAsync();
+            await local.fixture.InitializeAsync(local.host.Services);
+            await local.SeedExamplesAsync();
+            await local.host.StartAsync();
+            return local;
+        }
+        catch
+        {
+            await local.DisposeAsync();
+            throw;
+        }
+    }
+
+    private async Task SeedExamplesAsync()
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<BeachBuddyContext>();
+        db.Scores.AddRange(fixture.Members.Select((member, index) => new Score
+        {
+            Id = Guid.Parse($"20000000-0000-0000-0000-{index + 1:D12}"),
+            Name = "Volley",
+            UserId = member.Id,
+            WinCount = 6 - index
+        }));
+        var start = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var items = new[] { "Towels", "Beach chair", "Ice" };
+        for (var i = 0; i < items.Length; i++)
+        {
+            db.RequestedItems.Add(new RequestedItem
+            {
+                Id = Guid.Parse($"30000000-0000-0000-0000-{i + 1:D12}"),
+                RequestedByUserId = fixture.Members[i].Id,
+                Name = items[i], Count = i == 0 ? 2 : 1,
+                CreatedDateTime = start.AddMinutes(i),
+                IsRequestCompleted = i == 1,
+                CompletedDateTime = i == 1 ? start.AddMinutes(3) : null
+            });
+        }
+        await db.SaveChangesAsync();
+    }
+
+    // Only these method/path pairs reach Startup.Configure. A new controller stays private by default.
+    private static bool Allowed(HttpRequest request)
+    {
+        var path = request.Path;
+        if (HttpMethods.IsGet(request.Method))
+            return path == "/api/users" || path == "/api/scores" || path == "/api/requestedItems" ||
+                   path == "/api/requestedItems/notCompleted" || path == "/api/dashboard" || path == "/api/v2/smoke";
+        if (!HttpMethods.IsPost(request.Method)) return false;
+        if (path == "/api/requestedItems") return true;
+        return (path.StartsWithSegments("/api/updateScore", out var rest) ||
+                path.StartsWithSegments("/api/requestedItems", out rest)) &&
+               rest.HasValue && Guid.TryParseExact(rest.Value[1..], "D", out var id) && id != Guid.Empty;
+    }
+
+    private async Task HandleAsync(HttpContext context, RequestDelegate next)
+    {
+        var request = context.Request;
+        var response = context.Response;
+        if (!string.Equals(request.Host.Host, "localhost", StringComparison.OrdinalIgnoreCase) &&
+            request.Host.Host is not ("127.0.0.1" or "[::1]"))
+        {
+            response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+        if (HttpMethods.IsGet(request.Method) && request.Path == "/")
+        {
+            await response.WriteAsJsonAsync(new { service = "Beach Buddy", mode = "local", members = fixture.Members.Length });
+            return;
+        }
+        if (!Allowed(request))
+        {
+            response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        if (request.Path == "/api/dashboard" && (request.Query["lat"] != "10" || request.Query["lon"] != "-20"))
+        {
+            response.StatusCode = StatusCodes.Status400BadRequest;
+            await response.WriteAsync("Use the synthetic dashboard query ?lat=10&lon=-20");
+            return;
+        }
+
+        // Translate a public local selector into the Test build's per-process header.
+        if (request.Headers["AppToken"] == "local") request.Headers["AppToken"] = APIKeys.AppSecretHeader;
+        if (request.Path == "/api/v2/smoke" && request.Headers["X-Local-Caller"].ToString() is "member" or "denied")
+        {
+            var role = request.Headers["X-Local-Caller"] == "member" ? "Probe" : "Other";
+            context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "Local"));
+        }
+
+        // Serialize access to the one SQLite connection and its in-memory notification log.
+        await requests.WaitAsync(context.RequestAborted);
+        try
+        {
+            var events = fixture.Providers.Events;
+            var before = events.Count;
+            response.OnStarting(() =>
+            {
+                response.Headers["X-Local-Event-Count"] = events.Count.ToString();
+                if (events.Count > before)
+                    response.Headers["X-Local-Event"] = events[^1].Type.ToString();
+                return Task.CompletedTask;
+            });
+            await next(context);
+            // Flush empty responses while the event count still belongs to this request.
+            if (!response.HasStarted) await response.StartAsync();
+            foreach (var entry in events.Skip(before))
+                Console.WriteLine($"Simulated notification: {entry.Type}");
+        }
+        finally
+        {
+            requests.Release();
+        }
+    }
+
+    public Task WaitForShutdownAsync() => host.WaitForShutdownAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await host.StopAsync(); }
+        finally
+        {
+            host.Dispose();
+            await memory.DisposeAsync();
+            requests.Dispose();
+        }
+    }
+}

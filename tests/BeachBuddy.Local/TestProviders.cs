@@ -6,7 +6,7 @@ using BeachBuddy.Repositories;
 using BeachBuddy.Services.Notification;
 using BeachBuddy.Services.Weather;
 
-namespace BeachBuddy.IntegrationTests;
+namespace BeachBuddy.Local;
 
 internal sealed class TestProviders : IWeatherService, INotificationService, IStatusRepository
 {

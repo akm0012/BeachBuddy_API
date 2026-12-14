@@ -2,9 +2,9 @@ using BeachBuddy.V2;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace BeachBuddy.IntegrationTests.V2;
+namespace BeachBuddy.Local;
 
-// Discovered only when ApiHost explicitly adds the test assembly.
+// Available only when the isolated host explicitly enables the probe.
 public sealed class SmokeController : ApiV2Controller
 {
     [HttpGet("smoke")]

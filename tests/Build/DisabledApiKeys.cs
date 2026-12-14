@@ -2,6 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("BeachBuddy.IntegrationTests")]
+[assembly: InternalsVisibleTo("BeachBuddy.Local")]
 
 namespace BeachBuddy;
 

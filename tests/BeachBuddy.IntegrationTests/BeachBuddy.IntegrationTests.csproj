@@ -14,7 +14,6 @@
     <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Testcontainers.MsSql" Version="4.17.0" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
     <PackageReference Include="coverlet.collector" Version="8.0.1" PrivateAssets="all" />
@@ -23,9 +22,8 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../BeachBuddy/BeachBuddy.csproj" AdditionalProperties="Configuration=Test" />
+    <ProjectReference Include="../BeachBuddy.Local/BeachBuddy.Local.csproj" />
     <Using Include="Xunit" />
-    <Compile Include="../BeachBuddy.UnitTests/Builders/UserBuilder.cs" Link="Shared/UserBuilder.cs" />
-    <Compile Include="../BeachBuddy.UnitTests/Fixtures/TestRoster.cs" Link="Shared/TestRoster.cs" />
     <Using Include="Shouldly" />
   </ItemGroup>
 </Project>
