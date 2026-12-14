@@ -16,7 +16,9 @@ The existing automated tests give us a before-and-after comparison for the upgra
 
 ## Starting data
 
-Andrew confirmed that this upgrade can start with an empty database. Preserve the six original member identities and profiles, including their fixed skin types, and all four starter inventory items. Existing activity does not need to carry over. This is a one-time decision for the upgrade. Normal startup must never reset a database.
+Andrew confirmed that this upgrade can start with an empty database. Preserve the six original member IDs and profiles, including their fixed skin types. Recreate the four starter inventory items with their original names, descriptions, counts and image references. **Inventory IDs may differ between fresh databases.** Once an item exists, restarting the app must keep its ID and any edits.
+
+Existing activity does not need to carry over. This is a one-time decision for the upgrade. Normal startup must never reset a database.
 
 The [initialization checks](../dotnet-10-plan.md#4-separate-verification-before-rollout) use synthetic equivalents. Games, scores and Beach List requests in the local review session are examples for testing. Keep them separate from the application seeds.
 
