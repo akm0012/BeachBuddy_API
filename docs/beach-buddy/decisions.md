@@ -27,6 +27,10 @@
 
 **14 · Work tracking** — [0004 · GitHub Issues](decisions/0004-github-issues.md) puts tasks, defects, acceptance criteria and progress in the owning repository. The handbook retains shared decisions and release direction.
 
+## API review decisions
+
+[0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
+
 ## Remaining decisions and proposed defaults
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |

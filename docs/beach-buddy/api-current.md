@@ -20,7 +20,7 @@
 | GET | `/api/weather` | Required lat and lon. 200 OpenWeather projection. | — | Weather:30 |
 | GET | `/api/weather/siestaKeyConditions` | 200 mapped beach report. Declared result type differs from returned projection. | — | Weather:24 |
 | GET | `/api/weather/currentUV` | Required lat and lon. 200 OpenUV result wrapper. Declared type says weather. | — | Weather:43 |
-| GET | `/api/weather/safeExposure/{skinType}/{uvIndex}/{spf}` | Returns numeric calculation using skin enum 1–6, UV double and SPF integer. Range and zero handling need review. | — | Weather:37 |
+| GET | `/api/weather/safeExposure/{skinType}/{uvIndex}/{spf}` | Returns a numeric calculation using skin enum 1–6, UV double and SPF integer. The current action divides by UV without guarding zero. [Decision 0006](decisions/0006-api-review.md#coordinates-and-uv) describes the intended validation. | — | Weather:37 |
 | GET | `/api/users` | 200 users sorted by first name with scores included. | — | Users:29 |
 | GET | `/api/users/{userId}` | 200 single user or 404. Repository does not eagerly include scores here. | — | Users:36 |
 | POST | `/api/users/{userId}` | First and last names, skin type. 204 or 404. | — | Users:48 |
