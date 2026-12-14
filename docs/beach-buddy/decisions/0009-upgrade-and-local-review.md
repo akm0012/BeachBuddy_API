@@ -8,11 +8,17 @@ The [upgrade plan](../dotnet-10-plan.md) and local setup below are proposals for
 
 ## Order of work
 
-1. Build on [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72). [Andrew chose the upgrade first](https://github.com/akm0012/BeachBuddy_API/issues/71#issuecomment-7701953237). Move the API, tests and CI together in [#73 · .NET 10 LTS](https://github.com/akm0012/BeachBuddy_API/issues/73). Assess [#74 · EF migration readiness](https://github.com/akm0012/BeachBuddy_API/issues/74) separately before any rollout.
+1. Build on [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72). [Andrew chose the upgrade first](https://github.com/akm0012/BeachBuddy_API/issues/71#issuecomment-7701953237). Move the API, tests and CI together in [#73 · .NET 10 LTS](https://github.com/akm0012/BeachBuddy_API/issues/73). Verify [#74 · fresh database and seed data](https://github.com/akm0012/BeachBuddy_API/issues/74) separately before rollout.
 2. Deliver [#75 · isolated local API](https://github.com/akm0012/BeachBuddy_API/issues/75) and [#76 · Postman collection and environment](https://github.com/akm0012/BeachBuddy_API/issues/76) so a reviewer can send a real request and inspect the result on a development machine.
 3. Use that workflow for [#57 · JSON and errors](https://github.com/akm0012/BeachBuddy_API/issues/57), then [#58 · offline OpenAPI](https://github.com/akm0012/BeachBuddy_API/issues/58) and subsequent V2 features. Evaluate ASP.NET Core 10’s generator in the [isolated export process](../api-v2-foundation.md#recommendations-for-later-issues). Keep test-only operations out of the mobile contract.
 
 The existing automated tests give us a before-and-after comparison for the upgrade. Building the local host first would add another project to migrate. Postman provides interactive inspection without maintaining a custom client. Its requests complement the automated regression suites.
+
+## Starting data
+
+Andrew confirmed that this upgrade can start with an empty database. Preserve the six original member identities and profiles, including their fixed skin types, and all four starter inventory items. Existing activity does not need to carry over. This is a one-time decision for the upgrade. Normal startup must never reset a database.
+
+The [initialization checks](../dotnet-10-plan.md#4-separate-verification-before-rollout) use synthetic equivalents. Games, scores and Beach List requests in the local review session are examples for testing. Keep them separate from the application seeds.
 
 ## Proposed local session
 
