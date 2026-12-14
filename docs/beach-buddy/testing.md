@@ -51,6 +51,17 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 `ApiHost` uses ASP.NET Core TestServer with the real `Startup.Configure` middleware, controllers, mapping profiles and repository. It skips the production entry point and service registration. The test build generates a temporary header value. The host registers no worker, intercepts notifications and rejects unexpected dependencies. `EnsureCreated` uses the entity model with the seed-only model override replaced by synthetic fixtures. This checks relational behavior without applying historical migrations or loading personal seed records.
 
+## V2 route boundary
+
+Use the same isolated host and database selection to run [RouteBoundaryTests](../../tests/BeachBuddy.IntegrationTests/V2/RouteBoundaryTests.cs).
+
+```sh
+BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~RouteBoundaryTests'
+```
+
+Set the mode to `sqlserver` for the disposable SQL Server run. The existing integration job runs these cases on each PR. MVC discovers controllers from the API assembly by default. Only `OpenAsync(withV2Probe: true)` adds the test controller and authorization handler. The suite checks the default route table separately, tests [V2 success and denial](api-v2-foundation.md) and checks that a V2 caller gets no special access outside the prefix. The webhook check uses GET to exercise routing without invoking the SMS action.
+
 ## Android HTTP contracts
 
 [AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.
