@@ -5,12 +5,17 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)/../..</RunWorkingDirectory>
     <IsPackable>false</IsPackable>
     <IsPublishable>false</IsPublishable>
   </PropertyGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.5.0" />
+    <PackageReference Include="JsonSchema.Net" Version="9.7.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <ProjectReference Include="../../BeachBuddy/BeachBuddy.csproj" AdditionalProperties="Configuration=Test" />
     <InternalsVisibleTo Include="BeachBuddy.IntegrationTests" />

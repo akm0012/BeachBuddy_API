@@ -68,6 +68,8 @@ Set the mode to `sqlserver` for the disposable SQL Server run. The existing inte
 
 [ResponseTests](../../tests/BeachBuddy.IntegrationTests/V2/ResponseTests.cs) cover [V2 JSON and errors](api-v2-foundation.md#v2-response-contract), including framework errors, field names, correlation IDs, sensitive input, empty bodies and legacy isolation. To run the full V2 suite, use the integration command above with `--filter 'FullyQualifiedName~IntegrationTests.V2'`. Check the same [Postman examples](local-api.md#review-v2-responses) before merge.
 
+[ContractTests](../../tests/BeachBuddy.IntegrationTests/V2/ContractTests.cs) verify deterministic OpenAPI generation and reject invalid metadata and examples. The HTTP suite compares the export to mapped routes, local JSON and access errors. [Export and download the document](openapi.md#export-without-running-the-server) to inspect the same file as CI.
+
 ## Android HTTP contracts
 
 [AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.

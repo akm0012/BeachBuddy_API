@@ -13,6 +13,7 @@ Read [the handbook](docs/beach-buddy/index.md) and [roadmap](docs/beach-buddy/ro
 
 - Every API change needs a [manual Postman check](docs/beach-buddy/local-api.md) before merge, including shared responses, validation, authentication and errors. Update the [repository collection](postman/BeachBuddy.Local.postman_collection.json), environment as needed, synthetic examples, assertions and matching automated contracts in the same PR. For internal changes with no observable difference, rerun the relevant existing requests and explain why they still cover the change.
 - Update Andrew's **Beach Buddy API v2** collection in Postman with the affected ready-to-send requests. Preserve his existing work and avoid duplicate imports. Use the isolated localhost server, synthetic values, disabled redirects and fake providers. Never add live, destructive or management requests. Use a safe local probe when needed.
+- Keep the [OpenAPI contract](docs/beach-buddy/openapi.md) current with V2 changes. Validate the export, check local Scalar and keep probes and management operations out of the mobile contract.
 - Verify the requests against the branch. In the PR's Review Guide, name the folder and requests, expected status and response, and any setup or reset. In Verification, distinguish desktop checks from collection runner results. If desktop access is blocked, supply the importable files and identify the gap before merge.
 
 ## GitHub Issues and pull requests

@@ -69,3 +69,19 @@ jobs:
             TestResults/${{ matrix.suite }}/${{ matrix.suite }}.trx
             TestResults/${{ matrix.suite }}/*/coverage.cobertura.xml
           if-no-files-found: error
+
+      - name: Export and validate the V2 contract twice
+        if: matrix.suite == 'integration'
+        run: |
+          dotnet run --project tests/BeachBuddy.Local -c Test --no-build --no-launch-profile -- --export-openapi
+          cp artifacts/beach-buddy-v2.json "$RUNNER_TEMP/first-export.json"
+          dotnet run --project tests/BeachBuddy.Local -c Test --no-build --no-launch-profile -- --export-openapi
+          cmp "$RUNNER_TEMP/first-export.json" artifacts/beach-buddy-v2.json
+
+      - name: Publish the validated OpenAPI document
+        if: matrix.suite == 'integration'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: beach-buddy-v2-openapi
+          path: artifacts/beach-buddy-v2.json
+          if-no-files-found: error

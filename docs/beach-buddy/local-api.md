@@ -14,6 +14,10 @@ The script selects the SDK under `$HOME/.dotnet/beachbuddy-10` if installed ther
 
 Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/) and check for `"mode":"local"` and six members. This separate host needs no Docker, database setup, credentials or application settings. **Do not run the main BeachBuddy project for this workflow.** Its startup can migrate a database and start a timer.
 
+## Inspect the OpenAPI document
+
+Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. The operation list is empty until the first V2 action ships. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+
 ## Review V2 responses
 
 In Andrew’s **Beach Buddy API v2** collection, open **Responses and errors** and choose **Send**. The desktop requests use localhost and synthetic callers directly. No environment selection is needed. For a fresh checkout, import the files below, select **Beach Buddy • Local only** and use the **V2** folder. Both sets of examples work in any order without changing data or sending notifications.
@@ -46,12 +50,13 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with both folders in the saved order for one iteration. Expect **22 requests and 69 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **23 requests and 72 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
 | Legacy | The write changes the target identified by `scoreId` and `targetUserId`. A negative count returns 400 and `unknownScoreId` returns 404. Neither changes the score or adds another event. The open Beach List returns Towels, then Ice. |
 | V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and Problem Details. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
+| Documentation | The OpenAPI contract describes only mobile V2 operations, bearer access and the shared error format. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -64,7 +69,7 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 | GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response` |
 | POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate` |
 
-Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
+The local host also serves the startup banner, Scalar at `/docs` with its bundled assets and `/openapi/v2.json` via GET after checking the host. Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
 
 ## Troubleshooting
 

@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Claims;
 using BeachBuddy.DbContexts;
 using BeachBuddy.Entities;
+using BeachBuddy.Local.OpenApi;
 using BeachBuddy.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -39,7 +40,7 @@ internal sealed class LocalApi : IAsyncDisposable
                name.StartsWith("KESTREL__") || name.StartsWith("CONNECTIONSTRINGS__") || name.StartsWith("SQLCONNSTR_");
     }
 
-    private LocalApi(int port)
+    private LocalApi(int port, string contract)
     {
         fixture.Providers.AllowForecast = true;
         var options = new DbContextOptionsBuilder<BeachBuddyContext>().UseSqlite(memory).Options;
@@ -48,12 +49,17 @@ internal sealed class LocalApi : IAsyncDisposable
             // Only automated checks request an ephemeral port.
             if (port == 0) server.Listen(IPAddress.Loopback, 0);
             else server.ListenLocalhost(port);
-        }), app => app.Use(HandleAsync));
+        }), app =>
+        {
+            app.Use(CheckHostAsync);
+            LocalDocumentation.Map(app, contract);
+            app.Use(HandleAsync);
+        });
     }
 
     internal static async Task<LocalApi> StartAsync(int port = Port)
     {
-        var local = new LocalApi(port);
+        var local = new LocalApi(port, await V2Contract.GenerateAsync());
         try
         {
             if (local.host.Services.GetServices<IHostedService>().Any(service => service is TimedHostedService))
@@ -114,7 +120,7 @@ internal sealed class LocalApi : IAsyncDisposable
                rest.HasValue && Guid.TryParseExact(rest.Value[1..], "D", out var id) && id != Guid.Empty;
     }
 
-    private async Task HandleAsync(HttpContext context, RequestDelegate next)
+    private static async Task CheckHostAsync(HttpContext context, RequestDelegate next)
     {
         var request = context.Request;
         var response = context.Response;
@@ -124,6 +130,13 @@ internal sealed class LocalApi : IAsyncDisposable
             response.StatusCode = StatusCodes.Status400BadRequest;
             return;
         }
+        await next(context);
+    }
+
+    private async Task HandleAsync(HttpContext context, RequestDelegate next)
+    {
+        var request = context.Request;
+        var response = context.Response;
         if (HttpMethods.IsGet(request.Method) && request.Path == "/")
         {
             await response.WriteAsJsonAsync(new { service = "Beach Buddy", mode = "local", members = fixture.Members.Length });

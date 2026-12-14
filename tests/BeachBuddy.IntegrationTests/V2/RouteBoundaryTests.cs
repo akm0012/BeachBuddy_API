@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
+using BeachBuddy.Local.OpenApi;
 using static System.Net.Http.HttpMethod;
 using static System.Net.HttpStatusCode;
 
@@ -66,6 +67,9 @@ public class RouteBoundaryTests(TestDatabase database)
 
         var paths = api.Routes.Select(route => "/" + route.RoutePattern.RawText?.TrimStart('/')).ToArray();
         paths.ShouldContain("/api/items");
+        ContractChecks.Validate(await V2Contract.GenerateAsync(), V2Contract.Routes(api.Routes));
+        await api.Client.Send(Get, "/docs", NotFound);
+        await api.Client.Send(Get, "/openapi/v2.json", NotFound);
         paths.ShouldNotContain(path => path.StartsWith(Probe, StringComparison.OrdinalIgnoreCase));
         using var anonymous = api.NewClient(authorized: false);
         anonymous.DefaultRequestHeaders.Add("AppToken", "local");
