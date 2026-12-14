@@ -32,6 +32,7 @@ public class ContractTests
     }
 
     [Theory]
+    [InlineData("proof", "require bearer access")]
     [InlineData("schema", "Expected a schema")]
     [InlineData("example", "does not match its schema")]
     [InlineData("status", "matching Problem Details")]
@@ -44,6 +45,7 @@ public class ContractTests
         var media = response["content"]!["application/problem+json"]!;
         switch (change)
         {
+            case "proof": document["paths"]!["/api/v2/sessions/current"]!["delete"]!.AsObject().Remove("security"); break;
             case "schema": media.AsObject().Remove("schema"); break;
             case "example": media["example"]!["correlationId"] = "invalid"; break;
             case "status": media["example"]!["status"] = 403; break;

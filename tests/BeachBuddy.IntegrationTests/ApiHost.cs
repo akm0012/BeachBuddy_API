@@ -18,6 +18,7 @@ internal sealed class ApiHost : IAsyncDisposable
     private readonly IHost application;
     private TestServer Server => application.GetTestServer();
     private readonly SqliteConnection? memory;
+    internal SyntheticPhoneVerifier Phones => fixture.Phones;
     public User[] Members => fixture.Members;
     public TestProviders Providers => fixture.Providers;
     public BackgroundTaskQueue Reminders => fixture.Reminders;
@@ -32,9 +33,9 @@ internal sealed class ApiHost : IAsyncDisposable
     }
 
     internal static async Task<ApiHost> CreateAsync(DbContextOptions<BeachBuddyContext> options,
-        SqliteConnection? connection, bool withV2Probe)
+        SqliteConnection? connection, bool withV2Probe, TimeProvider? clock)
     {
-        var fixture = new IsolatedApi();
+        var fixture = new IsolatedApi(clock);
         var host = fixture.Build(options, withV2Probe, web => web.UseTestServer());
         try
         {

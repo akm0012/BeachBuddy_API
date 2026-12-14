@@ -47,7 +47,7 @@ public sealed class TestDatabase : IAsyncLifetime
         }
     }
 
-    internal async Task<ApiHost> OpenAsync(bool withV2Probe = false)
+    internal async Task<(DbContextOptions<BeachBuddyContext> Options, SqliteConnection? Connection)> FreshDatabaseAsync()
     {
         var options = new DbContextOptionsBuilder<BeachBuddyContext>();
         SqliteConnection? memory = null;
@@ -71,9 +71,15 @@ public sealed class TestDatabase : IAsyncLifetime
             options.UseSqlServer(target.ConnectionString);
         }
 
+        return (options.Options, memory);
+    }
+
+    internal async Task<ApiHost> OpenAsync(bool withV2Probe = false, TimeProvider? clock = null)
+    {
+        var (options, memory) = await FreshDatabaseAsync();
         try
         {
-            return await ApiHost.CreateAsync(options.Options, memory, withV2Probe);
+            return await ApiHost.CreateAsync(options, memory, withV2Probe, clock);
         }
         catch
         {

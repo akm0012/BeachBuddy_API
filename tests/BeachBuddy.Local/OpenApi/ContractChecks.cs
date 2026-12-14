@@ -21,12 +21,17 @@ internal static class ContractChecks
         var bearer = components["securitySchemes"]?["bearer"];
         if (bearer?["type"]?.ToString() != "http" || bearer["scheme"]?.ToString() != "bearer")
             throw new InvalidDataException("Expected an HTTP bearer security scheme.");
-        CheckSecurity(root["security"]);
+        var proof = components["securitySchemes"]?["sessionProof"];
+        if (proof?["type"]?.ToString() != "apiKey" || proof["in"]?.ToString() != "header" ||
+            proof["name"]?.ToString() != "X-Beach-Session")
+            throw new InvalidDataException("Missing installation proof header.");
+        CheckSecurity(root["security"], false);
 
         var definitions = components["schemas"]?.ToJsonString() ?? throw new InvalidDataException("Missing schemas.");
         var responses = components["responses"] ?? throw new InvalidDataException("Missing shared responses.");
         CheckResponse("401", responses["Unauthorized"], definitions);
         CheckResponse("403", responses["Forbidden"], definitions);
+        CheckResponse("503", responses["Unavailable"], definitions);
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var documented = new List<string>();
@@ -42,11 +47,12 @@ internal static class ContractChecks
                 var id = operation!["operationId"]?.ToString();
                 if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
                     throw new InvalidDataException($"Missing or duplicate operationId for {route}.");
-                if (operation.AsObject().ContainsKey("security")) CheckSecurity(operation["security"]);
+                CheckSecurity(operation.AsObject().ContainsKey("security") ? operation["security"] : root["security"],
+                    route != "POST /api/v2/sessions");
                 if (operation["requestBody"] is { } body)
                     CheckMedia(Resolve(body, components, "requestBodies")?["content"], "application/json", definitions);
                 var statuses = operation["responses"]!.AsObject();
-                if (!statuses.Any(s => s.Key.StartsWith('2')) || !statuses.ContainsKey("401") || !statuses.ContainsKey("403"))
+                if (!statuses.Any(s => s.Key.StartsWith('2')) || !statuses.ContainsKey("401") || !statuses.ContainsKey("403") || !statuses.ContainsKey("503"))
                     throw new InvalidDataException($"{route} needs success and access responses.");
                 foreach (var (status, response) in statuses)
                     CheckResponse(status, Resolve(response, components, "responses"), definitions);
@@ -66,10 +72,11 @@ internal static class ContractChecks
         return components[section]?[key[prefix.Length..]];
     }
 
-    private static void CheckSecurity(JsonNode? security)
+    private static void CheckSecurity(JsonNode? security, bool requireProof)
     {
-        if (security is not JsonArray { Count: 1 } || security[0] is not JsonObject { Count: 1 } ||
-            security[0]!["bearer"] is not JsonArray { Count: 0 })
+        if (security is not JsonArray { Count: 1 } || security[0] is not JsonObject requirements ||
+            requirements.Count != (requireProof ? 2 : 1) || requirements["bearer"] is not JsonArray { Count: 0 } ||
+            (requireProof && requirements["sessionProof"] is not JsonArray { Count: 0 }))
             throw new InvalidDataException("V2 operations require bearer access.");
     }
 

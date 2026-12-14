@@ -36,7 +36,8 @@ internal sealed class LocalApi : IAsyncDisposable
         var name = key.ToUpperInvariant();
         if (name.StartsWith("ASPNETCORE_")) name = name["ASPNETCORE_".Length..];
         else if (name.StartsWith("DOTNET_")) name = name["DOTNET_".Length..];
-        return name is "URLS" or "HTTP_PORTS" or "HTTPS_PORTS" or "BEACHBUDDY_TEST_DATABASE" or "DATABASE_URL" ||
+        return name is "URLS" or "HTTP_PORTS" or "HTTPS_PORTS" or "BEACHBUDDY_TEST_DATABASE" or
+               "BEACHBUDDY_SESSION_DATABASE" or "DATABASE_URL" ||
                name.StartsWith("KESTREL__") || name.StartsWith("CONNECTIONSTRINGS__") || name.StartsWith("SQLCONNSTR_");
     }
 
@@ -109,6 +110,8 @@ internal sealed class LocalApi : IAsyncDisposable
     private static bool Allowed(HttpRequest request)
     {
         var path = request.Path;
+        if (path == "/api/v2/sessions") return HttpMethods.IsPost(request.Method);
+        if (path == "/api/v2/sessions/current") return HttpMethods.IsGet(request.Method) || HttpMethods.IsDelete(request.Method);
         if (HttpMethods.IsGet(request.Method))
             return path == "/api/users" || path == "/api/scores" || path == "/api/requestedItems" ||
                    path == "/api/requestedItems/notCompleted" || path == "/api/dashboard" ||

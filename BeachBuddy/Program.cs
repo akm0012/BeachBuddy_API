@@ -18,6 +18,12 @@ namespace BeachBuddy
     {
         public static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "sessions")
+            {
+                Environment.ExitCode = V2.Sessions.SessionCommand.Execute(args);
+                return;
+            }
+
             var host = CreateHostBuilder(args).Build();
 
             // migrate the database.  Best practice = in Main, using service scope

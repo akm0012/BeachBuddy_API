@@ -4,9 +4,9 @@
 
 ## Route boundary
 
-The existing .NET application reserves the path segment `/api/v2`. It ships **no V2 actions** yet. There is no mobile rollout, schema change or provider setup. MVC and policy authorization come from the ASP.NET Core shared framework, now on [.NET 10](dotnet-10-plan.md).
+The existing .NET application reserves the path segment `/api/v2`. [Personal sessions](personal-sessions.md) are the first V2 actions. Mobile rollout and provider setup remain separate. MVC and policy authorization come from the ASP.NET Core shared framework, now on [.NET 10](dotnet-10-plan.md).
 
-[Startup](../../BeachBuddy/Startup.cs) applies the [V2 policy](../../BeachBuddy/V2/ApiV2.cs) before dispatch. It requires an authenticated caller and an explicit grant of V2 access. There is no production grant handler yet. The legacy header cannot satisfy the policy. The check covers the whole segment, including unknown V2 paths, so access is checked before a route can return 404. Other paths retain the existing header, static file and webhook behavior.
+[Startup](../../BeachBuddy/Startup.cs) applies the [V2 policy](../../BeachBuddy/V2/ApiV2.cs) before dispatch. It requires an authenticated caller and an explicit grant of V2 access. Verified roster membership grants access to start a session. Other operations require the installation proof as well. The legacy header cannot satisfy the policy. The check covers the whole segment, including unknown V2 paths, so access is checked before a route can return 404. Other paths retain the existing header, static file and webhook behavior.
 
 The following examples use the **isolated hosts only**. Tests inject a synthetic principal directly into TestServer. The [local Postman host](local-api.md) accepts a synthetic caller selector. The normal API has neither the probe nor the selector.
 
@@ -16,7 +16,7 @@ The following examples use the **isolated hosts only**. Tests inject a synthetic
 | Same | Anonymous or legacy header alone | 401, `WWW-Authenticate: Bearer`, `authenticationRequired` Problem Details |
 | Same | Authenticated without the grant | 403, `forbidden` Problem Details |
 
-Before a real V2 action can serve a client, [#59](https://github.com/akm0012/BeachBuddy_API/issues/59) must establish the caller **before** the policy runs and check the [verified roster session](decisions/0008-v2-beach-list.md#sign-in-and-recovery). Keep feature permissions and the tablet’s limited access explicit. The smoke test does not verify Firebase.
+[PersonalSessions](../../BeachBuddy/V2/Sessions/PersonalSessions.cs) resolves the caller before authorization. The grant requires a request-scoped record of the verified identity. Keep feature permissions and the tablet’s limited access explicit. The smoke test does not verify Firebase.
 
 ## Where the first feature goes
 
@@ -74,7 +74,7 @@ V2 errors use [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457.
 }
 ```
 
-Use only the statuses supported by a given operation. The synthetic scenarios exercise the format without implementing sessions, writes, concurrency controls or rate limits.
+Use only the statuses supported by a given operation. The synthetic scenarios exercise the format independently of real session operations, writes, concurrency controls or rate limits.
 
 | Status | Stable code | Client action |
 |---|---|---|
@@ -101,4 +101,4 @@ Try [the Postman examples](local-api.md#review-v2-responses) with the isolated h
 
 ## V2 OpenAPI
 
-[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes shared bearer access and Problem Details. Its path list stays empty until a production V2 action ships. The production host exposes no documentation routes.
+[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes session operations, their credential requirements and Problem Details. The production host exposes no documentation routes.

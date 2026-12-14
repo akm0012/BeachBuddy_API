@@ -70,6 +70,8 @@ Set the mode to `sqlserver` for the disposable SQL Server run. The existing inte
 
 [ContractTests](../../tests/BeachBuddy.IntegrationTests/V2/ContractTests.cs) verify deterministic OpenAPI generation and reject invalid metadata and examples. The HTTP suite compares the export to mapped routes, local JSON and access errors. [Export and download the document](openapi.md#export-without-running-the-server) to inspect the same file as CI.
 
+[PhoneSignInTests](../../tests/BeachBuddy.UnitTests/V2/PhoneSignInTests.cs) check signed claim requirements, expiry, disabled accounts and the revocation cutoff without contacting Firebase. [SessionTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionTests.cs) use a controllable clock and synthetic verifier for all six members, independent phones, renewal, sign-out, owner commands, replacement and rejected credentials. [SessionSchemaTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionSchemaTests.cs) apply just the additive session migration to a disposable synthetic prior schema on each provider and verify uniqueness. Run coverage suites sequentially when sharing a build directory.
+
 ## Android HTTP contracts
 
 [AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.

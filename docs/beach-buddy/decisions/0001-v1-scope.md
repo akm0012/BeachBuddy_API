@@ -6,7 +6,7 @@
 
 ## Confirmed decisions
 
-- **Roster** — One permanent group of six people. Fixed roster data and hard-coded skin types are acceptable. Defer public enrollment, independent groups and group switching. The server should remain the source of the same six identities across devices.
+- **Roster** — One group of six people for the first release. Keep membership data-driven for the [future owner panel](https://github.com/akm0012/BeachBuddy_API/issues/82). Fixed roster data and hard-coded skin types are acceptable. Defer public enrollment, independent groups and group switching. The server should remain the source of the same six identities across devices.
 - **Android V3** — The primary dashboard is a shared Android tablet. Dashboard stays first and Beach List second. Preserve check-off and add native item entry. The existing list already supports completion in both Android versions.
 - **iPhone** — All six people will use iPhones for incoming Beach List requests. Prioritize this workflow for the first SwiftUI release. No SMS-only participant was identified.
 - **Scores and reminders** — Any of the six can update anyone’s score and set a sunscreen reminder for anyone, including themselves. This supersedes the initial self-only reminder proposal. Setting a reminder does not by itself grant access to another member’s device settings or notification history.

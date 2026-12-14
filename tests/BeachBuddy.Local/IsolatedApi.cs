@@ -9,6 +9,7 @@ using BeachBuddy.Services.Twilio;
 using BeachBuddy.Services.Weather;
 using BeachBuddy.UnitTests.Fixtures;
 using BeachBuddy.V2;
+using BeachBuddy.V2.Sessions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -21,8 +22,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BeachBuddy.Local;
 
 // Both hosts use the real HTTP pipeline but never call Program or Startup.ConfigureServices.
-internal sealed class IsolatedApi
+internal sealed class IsolatedApi(TimeProvider? clock = null)
 {
+    internal SyntheticPhoneVerifier Phones { get; } = new(clock ?? TimeProvider.System);
     public User[] Members { get; } = TestRoster.Create();
     public TestProviders Providers { get; } = new();
     public BackgroundTaskQueue Reminders { get; } = new();
@@ -54,6 +56,8 @@ internal sealed class IsolatedApi
             {
                 var mvc = services.AddControllers();
                 services.AddApiV2();
+                if (clock != null) services.AddSingleton(clock);
+                services.AddSingleton<IPhoneVerifier>(Phones);
                 if (withV2Probe)
                 {
                     mvc.AddApplicationPart(typeof(SmokeController).Assembly);
@@ -86,10 +90,11 @@ internal sealed class IsolatedApi
         var db = scope.ServiceProvider.GetRequiredService<BeachBuddyContext>();
         if (!await db.Database.EnsureCreatedAsync())
             throw new InvalidOperationException("The test database must be fresh.");
-        foreach (var member in Members)
+        for (var index = 0; index < Members.Length; index++)
         {
+            var member = Members[index];
             member.FirstName = $"Member {7 - (int)member.SkinType}";
-            member.PhoneNumber = "synthetic";
+            member.PhoneNumber = SyntheticPhoneVerifier.Number(index + 1);
             member.PhotoUrl = "/synthetic/avatar.png";
         }
         db.Users.AddRange(Members);

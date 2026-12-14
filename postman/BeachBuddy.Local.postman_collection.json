@@ -1592,6 +1592,480 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Authentication",
+      "description": "Use only with ./run-local.sh and synthetic data. Run in order. Device A and B belong to the same member. After sign-out, check that a revoked proof and a replay both fail. Use a new verification timestamp on each run.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const target = pm.variables.replaceIn(pm.request.url.toString());",
+              "if (!['http://localhost:30092/api/v2/sessions', 'http://localhost:30092/api/v2/sessions/current'].includes(target)) {",
+              "    pm.execution.skipRequest();",
+              "    throw new Error('Only the isolated localhost host is allowed.');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 · Sign in on phone A",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb59ALogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const member = pm.variables.get('bbLocalMember') || '1';",
+                  "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Use a synthetic member 1–6.'); }",
+                  "pm.collectionVariables.set('bb59ALogin', member + '-' + (Math.floor(Date.now() / 1000) - 0));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Approved member and private installation proof\", () => {",
+                  "    const grant = pm.response.json();",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt');",
+                  "    const member = pm.variables.get('bbLocalMember') || '1';",
+                  "    pm.expect(grant.memberId).to.equal('10000000-0000-0000-0000-00000000000' + member);",
+                  "    pm.expect(grant.sessionProof.length).to.equal(43);",
+                  "    pm.collectionVariables.set('bb59AProof', grant.sessionProof);",
+                  "    pm.collectionVariables.set('bb59AId', grant.sessionId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Silently renew on A",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59ALogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb59AProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Same session after silent renewal, no proof in response\", () => {",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt');",
+                  "    pm.expect(session.sessionId).to.equal(pm.collectionVariables.get('bb59AId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Sign in on phone B",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb59BLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const member = pm.variables.get('bbLocalMember') || '1';",
+                  "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Use a synthetic member 1–6.'); }",
+                  "pm.collectionVariables.set('bb59BLogin', member + '-' + (Math.floor(Date.now() / 1000) - 120));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Approved member and private installation proof\", () => {",
+                  "    const grant = pm.response.json();",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt');",
+                  "    const member = pm.variables.get('bbLocalMember') || '1';",
+                  "    pm.expect(grant.memberId).to.equal('10000000-0000-0000-0000-00000000000' + member);",
+                  "    pm.expect(grant.sessionProof.length).to.equal(43);",
+                  "    pm.collectionVariables.set('bb59BProof', grant.sessionProof);",
+                  "    pm.collectionVariables.set('bb59BId', grant.sessionId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 · Sign out on A",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59ALogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb59AProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 · Signed-out A is denied",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59ALogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb59AProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Safe failure · authenticationRequired\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.json().code).to.equal(\"authenticationRequired\");",
+                  "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 · Replaying A cannot sign in",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59ALogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Safe failure · authenticationRequired\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.json().code).to.equal(\"authenticationRequired\");",
+                  "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 · B stays signed in",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59BLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb59BProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "",
+                  "pm.test(\"Same session after silent renewal, no proof in response\", () => {",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt');",
+                  "    pm.expect(session.sessionId).to.equal(pm.collectionVariables.get('bb59BId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 · Sign out on B",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb59BLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb59BProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));",
+                  "for (const device of ['A', 'B']) {",
+                  "    for (const key of ['Login', 'Proof', 'Id']) pm.collectionVariables.unset('bb59' + device + key);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 · Unknown member",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-99"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "",
+                  "pm.test(\"Safe failure · forbidden\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.json().code).to.equal(\"forbidden\");",
+                  "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 · Expired sign-in",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-1-1"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "",
+                  "pm.test(\"Safe failure · authenticationRequired\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.json().code).to.equal(\"authenticationRequired\");",
+                  "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 · Verification unavailable",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-unavailable"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 503\", () => pm.response.to.have.status(503));",
+                  "",
+                  "pm.test(\"Safe failure · serviceUnavailable\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "    pm.expect(pm.response.json().code).to.equal(\"serviceUnavailable\");",
+                  "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
+                  "});",
+                  "pm.test('Retry later', () => pm.expect(pm.response.headers.get('Retry-After')).to.equal('30'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
