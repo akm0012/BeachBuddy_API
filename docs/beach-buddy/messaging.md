@@ -8,7 +8,7 @@
 
 | Surface | Confirmed link |
 |---|---|
-| Packages and setup | `BeachBuddy.csproj` references Twilio and Twilio.AspNet.Core. `README.md` describes local API key configuration. `Startup.cs:52–61` registers the webhook repository, Twilio HTTP client and service. Lines 110–114 exempt the SMS path. |
+| Packages and setup | `BeachBuddy.csproj` references Twilio and Twilio.AspNet.Core. `README.md` describes local API key configuration. `Startup.ConfigureServices` registers the webhook repository, Twilio HTTP client and service. `Startup.Configure` exempts the exact SMS path from the legacy header check. |
 | Inbound | `Twilio/TwilioHttpController.cs:21–38` binds `SmsRequest`, media count, URLs and content types into `Models/Files/RemoteFile.cs` objects. `ITwilioWebhookRepository` forwards them to `TwilioWebhookRepository.MessageReceived`. The handler does not use attachments. |
 | Sender | `TwilioWebhookRepository.cs:47–86` logs number and body, uses `Models/UserResourceParameters.cs` and `BeachBuddyRepository.cs:38–64` substring matching, then takes the first result. Name lookup can also be ambiguous. Unknown senders normally get a reply. Status and error requests bypass this rule. Blank or missing text is fragile. |
 | Outbound | `Services/Twilio/ITwilioService.cs` exposes Twilio message and balance types. `TwilioClient.cs` constructs a REST client from local account credentials. `TwilioService.cs` uses the configured sender, sends body and optional media, and fetches balance. It catches exceptions and can return null. |

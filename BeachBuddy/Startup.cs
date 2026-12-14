@@ -11,6 +11,7 @@ using BeachBuddy.Services.Notification;
 using BeachBuddy.Services.Twilio;
 using BeachBuddy.Services.Weather;
 using BeachBuddy.Twilio;
+using BeachBuddy.V2;
 using FirebaseAdmin;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -43,6 +44,7 @@ namespace BeachBuddy
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddControllers();
+            services.AddApiV2();
 
             FirebaseApp.Create();
             
@@ -104,10 +106,14 @@ namespace BeachBuddy
                 });
             }
 
-            // Check if the secret access header is in the request
+            // V2 has its own access policy. Only legacy requests use the shared header.
             app.Use(async (context, next) =>
                 {
-                    if (context.Request.Path.Value == "/twilio/event/sms")
+                    if (context.Request.Path.StartsWithSegments(ApiV2.Prefix))
+                    {
+                        await ApiV2.AuthorizeAsync(context, next);
+                    }
+                    else if (context.Request.Path.Value == "/twilio/event/sms")
                     {
                         logger.LogDebug("Incoming Twilio WebHook, skipping Auth...");
                         await next.Invoke();

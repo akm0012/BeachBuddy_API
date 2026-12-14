@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using AutoMapper;
 using BeachBuddy.DbContexts;
 using BeachBuddy.Entities;
@@ -8,7 +9,10 @@ using BeachBuddy.Services.Notification;
 using BeachBuddy.Services.Twilio;
 using BeachBuddy.Services.Weather;
 using BeachBuddy.UnitTests.Fixtures;
+using BeachBuddy.V2;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +32,7 @@ internal sealed class ApiHost : IAsyncDisposable
     public BackgroundTaskQueue Reminders { get; } = new();
     public HttpClient Client { get; }
 
-    private ApiHost(DbContextOptions<BeachBuddyContext> options, SqliteConnection? connection)
+    private ApiHost(DbContextOptions<BeachBuddyContext> options, SqliteConnection? connection, bool withV2Probe)
     {
         memory = connection;
         // Startup.Configure uses this static file root. Keep it empty in the test output.
@@ -39,7 +43,13 @@ internal sealed class ApiHost : IAsyncDisposable
             .ConfigureAppConfiguration((_, config) => config.Sources.Clear())
             .ConfigureServices(services =>
             {
-                services.AddControllers().AddApplicationPart(typeof(Startup).Assembly);
+                var mvc = services.AddControllers();
+                services.AddApiV2();
+                if (withV2Probe)
+                {
+                    mvc.AddApplicationPart(typeof(V2.SmokeController).Assembly);
+                    services.AddSingleton<IAuthorizationHandler, V2.ProbeAccessHandler>();
+                }
                 services.AddSingleton<IMapper>(new MapperConfiguration(config =>
                 {
                     config.AddProfile<UserProfile>();
@@ -63,15 +73,17 @@ internal sealed class ApiHost : IAsyncDisposable
                 var env = app.ApplicationServices.GetRequiredService<IWebHostEnvironment>();
                 var startup = new Startup(new ConfigurationBuilder().Build(), env);
                 startup.Configure(app, env, NullLogger<Startup>.Instance);
-            });
+            })
+            // Configure selects the test assembly. Restore the API's normal MVC discovery root.
+            .UseSetting(WebHostDefaults.ApplicationKey, typeof(Startup).Assembly.GetName().Name);
         server = new TestServer(builder);
         Client = NewClient();
     }
 
     internal static async Task<ApiHost> CreateAsync(DbContextOptions<BeachBuddyContext> options,
-        SqliteConnection? connection)
+        SqliteConnection? connection, bool withV2Probe)
     {
-        var host = new ApiHost(options, connection);
+        var host = new ApiHost(options, connection, withV2Probe);
         try
         {
             await host.WithDatabase(async db =>
@@ -103,6 +115,12 @@ internal sealed class ApiHost : IAsyncDisposable
         if (authorized) client.DefaultRequestHeaders.Add("AppToken", APIKeys.AppSecretHeader);
         return client;
     }
+
+    public HttpClient NewClient(ClaimsPrincipal principal) =>
+        new(server.CreateHandler(context => context.User = principal)) { BaseAddress = server.BaseAddress };
+
+    public IEnumerable<RouteEndpoint> Routes =>
+        server.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>();
 
     public async Task<T> WithDatabase<T>(Func<BeachBuddyContext, Task<T>> query)
     {

@@ -14,6 +14,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | What should the product do? | [Product requirements](product.md) and [feature parity](parity.md) |
 | How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
 | How do I run or extend the unit and HTTP suites and check coverage? | [Testing guide](testing.md) |
+| Where should V2 endpoints go and how are they protected? | [API V2 foundation](api-v2-foundation.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
 | What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |
 | What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |
