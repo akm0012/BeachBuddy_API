@@ -33,9 +33,9 @@
 
 ## 3 · Make the Beach List writable on both platforms
 
-**Depends on** phase 2 and decision 05 for history and removal. Covers L1–L5, X1 and the agreed subset of X2.
+**Depends on** phase 2 and the remaining [tablet](https://github.com/akm0012/BeachBuddy_API/issues/53) and [correction](https://github.com/akm0012/BeachBuddy_API/issues/55) decisions. Covers L1–L5, X1 and the agreed subset of X2.
 
-- First support REST creation with requester, quantity, reliable change events and an authoritative board including today’s completions. Verify permanent completion and unchanged retries. Check the SMS path if it shares a changed rule.
+- Support REST creation with requester and quantity, reliable change events and an authoritative board. Verify that one member can [correct another’s request](decisions/0008-v2-beach-list.md) and both see the same row after refresh. Check permanent completion, unchanged retries and Eastern midnight rollover without deleting records. Check the SMS path if it shares a changed rule.
 - Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. Include attribution for requests entered on a shared device.
 - **Exit when** an iPhone can request two towels, the tablet can check them off, and a second phone can recover the completed row on refresh. Repeat with tablet creation and iPhone completion. Retried creates produce one row. A failed completion can be retried. Day rollover and offline recovery pass with push disabled.
 

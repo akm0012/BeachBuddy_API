@@ -67,7 +67,7 @@
 | ID | V2 behavior | V3 status | V3 evidence or gap | Source anchors |
 |---|---|---|---|---|
 | X1 | Text creates a named request with a quantity | New | Add a native composer with authenticated attribution in both clients. | `TwilioWebhookRepository`, `RequestedItemController` |
-| X2 | Text removes matching requests or clears open requests | New | Add removal by ID. Decide whether bulk clearing is allowed and who may do it. | `TwilioWebhookRepository.RemoveItems` |
+| X2 | Text removes matching requests or clears open requests | New | [Shared edits](decisions/0008-v2-beach-list.md) correct a name or quantity. Leave withdrawal and bulk clearing out of scope pending review. | `TwilioWebhookRepository.RemoveItems` |
 | X3 | Text starts or replaces a personal reminder and receives two messages | New | Allow any member to set a reminder for any of the six. Propose recipient-only push, status and cancellation. The current API has only the start action. | `TimedHostedService`, `SunscreenReminderQueue` |
 | X4 | Text provides help, diagnostics, balance and multi-point scoring | New | Provide relevant help in app. Decide on larger deltas, restrict diagnostics and retire billing commands. | [Command dispositions](messaging.md) |
 
