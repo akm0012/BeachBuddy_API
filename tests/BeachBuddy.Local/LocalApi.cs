@@ -105,9 +105,10 @@ internal sealed class LocalApi : IAsyncDisposable
         var path = request.Path;
         if (HttpMethods.IsGet(request.Method))
             return path == "/api/users" || path == "/api/scores" || path == "/api/requestedItems" ||
-                   path == "/api/requestedItems/notCompleted" || path == "/api/dashboard" || path == "/api/v2/smoke";
+                   path == "/api/requestedItems/notCompleted" || path == "/api/dashboard" ||
+                   path == "/api/v2/smoke" || path == "/api/v2/smoke/response";
         if (!HttpMethods.IsPost(request.Method)) return false;
-        if (path == "/api/requestedItems") return true;
+        if (path == "/api/requestedItems" || path == "/api/v2/smoke/validate") return true;
         return (path.StartsWithSegments("/api/updateScore", out var rest) ||
                 path.StartsWithSegments("/api/requestedItems", out rest)) &&
                rest.HasValue && Guid.TryParseExact(rest.Value[1..], "D", out var id) && id != Guid.Empty;
@@ -142,7 +143,7 @@ internal sealed class LocalApi : IAsyncDisposable
 
         // Translate a public local selector into the Test build's per-process header.
         if (request.Headers["AppToken"] == "local") request.Headers["AppToken"] = APIKeys.AppSecretHeader;
-        if (request.Path == "/api/v2/smoke" && request.Headers["X-Local-Caller"].ToString() is "member" or "denied")
+        if (request.Path.StartsWithSegments("/api/v2/smoke") && request.Headers["X-Local-Caller"].ToString() is "member" or "denied")
         {
             var role = request.Headers["X-Local-Caller"] == "member" ? "Probe" : "Other";
             context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "Local"));

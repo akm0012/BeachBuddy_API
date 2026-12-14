@@ -111,7 +111,7 @@ namespace BeachBuddy
                 {
                     if (context.Request.Path.StartsWithSegments(ApiV2.Prefix))
                     {
-                        await ApiV2.AuthorizeAsync(context, next);
+                        await ApiV2.InvokeAsync(context, next);
                     }
                     else if (context.Request.Path.Value == "/twilio/event/sms")
                     {

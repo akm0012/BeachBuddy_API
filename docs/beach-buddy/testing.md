@@ -66,6 +66,8 @@ BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c
 
 Set the mode to `sqlserver` for the disposable SQL Server run. The existing integration job runs these cases on each PR. MVC discovers controllers from the API assembly by default. The local host and `OpenAsync(withV2Probe: true)` opt into the test controller and authorization handler. The suite checks the default route table separately, verifies local headers grant no access there, tests [V2 success and denial](api-v2-foundation.md) and checks that a V2 caller gets no special access outside the prefix. The webhook check uses GET to exercise routing without invoking the SMS action.
 
+[ResponseTests](../../tests/BeachBuddy.IntegrationTests/V2/ResponseTests.cs) cover [V2 JSON and errors](api-v2-foundation.md#v2-response-contract), including framework errors, field names, correlation IDs, sensitive input, empty bodies and legacy isolation. To run the full V2 suite, use the integration command above with `--filter 'FullyQualifiedName~IntegrationTests.V2'`. Check the same [Postman examples](local-api.md#review-v2-responses) before merge.
+
 ## Android HTTP contracts
 
 [AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.

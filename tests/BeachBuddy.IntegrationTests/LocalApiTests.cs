@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using BeachBuddy.IntegrationTests.V2;
 using BeachBuddy.Local;
 using static System.Net.HttpStatusCode;
 
@@ -80,16 +81,21 @@ public class LocalApiTests
 
         const string probe = "/api/v2/smoke";
         using var missing = await client.GetAsync(probe, Cancellation);
-        missing.StatusCode.ShouldBe(Unauthorized);
         missing.Headers.WwwAuthenticate.Single().Scheme.ShouldBe("Bearer");
-        (await missing.Content.ReadAsStringAsync(Cancellation)).ShouldBe("no seagulls allowed in v2");
+        var problem = await missing.CheckProblem(Unauthorized, "authenticationRequired");
+        problem.GetProperty("detail").GetString().ShouldBe("no seagulls allowed in v2");
         client.DefaultRequestHeaders.Add("X-Local-Caller", "denied");
         using var forbidden = await client.GetAsync(probe, Cancellation);
-        forbidden.StatusCode.ShouldBe(Forbidden);
+        await forbidden.CheckProblem(Forbidden, "forbidden");
         client.DefaultRequestHeaders.Remove("X-Local-Caller");
         client.DefaultRequestHeaders.Add("X-Local-Caller", "member");
         var allowed = await client.GetFromJsonAsync<JsonElement>(probe, Cancellation);
         allowed.GetProperty("version").GetInt32().ShouldBe(2);
+        using var invalid = await client.PostAsJsonAsync(probe + "/validate", new { quantity = 0 }, Cancellation);
+        await invalid.CheckProblem(BadRequest, "validationFailed");
+        using var unavailable = await client.GetAsync(probe + "/response?scenario=busy", Cancellation);
+        await unavailable.CheckProblem(ServiceUnavailable, "serviceUnavailable");
+        unavailable.Headers.RetryAfter?.Delta.ShouldBe(TimeSpan.FromSeconds(30));
         client.DefaultRequestHeaders.Host = "other.invalid";
         using var wrongHost = await client.GetAsync(probe, Cancellation);
         wrongHost.StatusCode.ShouldBe(BadRequest);

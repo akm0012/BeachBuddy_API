@@ -9,6 +9,12 @@ Read [the handbook](docs/beach-buddy/index.md) and [roadmap](docs/beach-buddy/ro
 - Trace changes through controller, validation, mapping, repository, database and notification side effects. Check both HTTP and legacy SMS paths while they coexist. Preserve compatibility or document an explicit migration.
 - Keep the handbook, fixtures and decision register current. Report tests run, limitations, client impact and rollout requirements. Infrastructure changes, external messaging and provider retirement require a separately authorized task.
 
+## Postman review before merge
+
+- Every API change needs a [manual Postman check](docs/beach-buddy/local-api.md) before merge, including shared responses, validation, authentication and errors. Update the [repository collection](postman/BeachBuddy.Local.postman_collection.json), environment as needed, synthetic examples, assertions and matching automated contracts in the same PR. For internal changes with no observable difference, rerun the relevant existing requests and explain why they still cover the change.
+- Update Andrew's **Beach Buddy API v2** collection in Postman with the affected ready-to-send requests. Preserve his existing work and avoid duplicate imports. Use the isolated localhost server, synthetic values, disabled redirects and fake providers. Never add live, destructive or management requests. Use a safe local probe when needed.
+- Verify the requests against the branch. In the PR's Review Guide, name the folder and requests, expected status and response, and any setup or reset. In Verification, distinguish desktop checks from collection runner results. If desktop access is blocked, supply the importable files and identify the gap before merge.
+
 ## GitHub Issues and pull requests
 
 - Read the latest issue or PR comments and relevant review threads before responding. When authorized to post, start every AI-authored GitHub comment, review or reply, including inline review comments, with exactly `🤖: ` (robot, colon, one space). For example, `🤖: I added a regression test for this case.` Keep the prefix off Andrew’s own comments and off issue and PR titles and descriptions.
