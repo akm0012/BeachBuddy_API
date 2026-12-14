@@ -33,7 +33,7 @@
 
 [0007 · Build API V2 first](decisions/0007-api-v2.md) sets `/api/v2` as the target for new work. There are no reported active clients to migrate. Use unversioned routes for reference and debugging. Legacy-only repairs can wait.
 
-[.NET 10 upgrade order](api-v2-foundation.md#upgrade-order) · Move to .NET 10 LTS after the V2 route boundary and before response conventions and OpenAPI.
+[0009 · .NET 10 and local API review](decisions/0009-upgrade-and-local-review.md) sets the order after the V2 route boundary. Upgrade first, then provide an isolated local host and Postman environment before response conventions and OpenAPI. This upgrade can use a fresh database with the [original seed data](decisions/0009-upgrade-and-local-review.md#starting-data).
 
 [0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
 

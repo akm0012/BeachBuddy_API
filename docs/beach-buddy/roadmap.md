@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 13 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. The next priority is a fresh contract under `/api/v2` for Android V3 and SwiftUI. No active clients were reported. Keep the unversioned API for reference and debugging. The detailed design and delivery sequence below remain proposals.
+**Current status · 14 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. The V2 route boundary is in place. [Decision 0009](decisions/0009-upgrade-and-local-review.md) puts .NET 10 and local Postman review ahead of the first V2 contracts for Android V3 and SwiftUI. No active clients were reported. Keep the unversioned API for reference and debugging.
 
 **Testing baseline** — All 11 issues in [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) are complete. Keep the [coverage baseline](testing.md#api-coverage-baseline) for comparison and add tests with each V2 feature. Legacy-only bug fixes are outside the critical path. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
@@ -18,10 +18,11 @@
 
 **Depends on** authorization for the relevant code or operational work.
 
-- Start with the V2 route boundary and an isolated HTTP test. Document the first request, response and error examples. Reuse the disposable SQL host and fake providers. When shared logic changes, run the affected legacy cases and explain any intentional differences.
+- **Completed** — [PR #72 · V2 route boundary](https://github.com/akm0012/BeachBuddy_API/pull/72) reserves `/api/v2` and verifies access on the isolated HTTP host. No production V2 actions ship yet.
+- **Next** — Review the [.NET 10 upgrade plan](dotnet-10-plan.md), then upgrade the API, tests and CI. Build the [local API and Postman environment](decisions/0009-upgrade-and-local-review.md#proposed-local-session) before response conventions and offline OpenAPI. Verify [fresh database initialization with the original seeds](dotnet-10-plan.md#4-separate-verification-before-rollout) separately before rollout.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
-- **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, restore on an isolated copy succeeds, and missing or changed UV data cannot show the sample value as a live result.
+- **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.
 
 ## 2 · Establish identity and delivery foundations
 
