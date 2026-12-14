@@ -14,7 +14,8 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | What should the product do? | [Product requirements](product.md) and [feature parity](parity.md) |
 | How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
 | How do I run or extend the unit and HTTP suites and check coverage? | [Testing guide](testing.md) |
-| What changed in .NET 10 and what comes next for local testing? | [.NET 10 upgrade record](dotnet-10-plan.md) and [Postman review workflow](decisions/0009-upgrade-and-local-review.md) |
+| How do I run the API locally and inspect responses? | [Local API and Postman quickstart](local-api.md) |
+| What changed in .NET 10 and how do we review endpoints? | [.NET 10 upgrade record](dotnet-10-plan.md) and [Postman review workflow](decisions/0009-upgrade-and-local-review.md) |
 | Where should V2 endpoints go and how are they protected? | [API V2 foundation](api-v2-foundation.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
 | What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |

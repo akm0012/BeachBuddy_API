@@ -2,7 +2,7 @@
 
 **Direction accepted · 14 December 2026 · Andrew, project owner**
 
-The [upgrade record](../dotnet-10-plan.md) covers the .NET 10 build and tests. The local setup below remains a proposal.
+The [upgrade record](../dotnet-10-plan.md) covers the .NET 10 build and tests. The [local API guide](../local-api.md) covers startup, import, example requests and reset.
 
 [Decision register](../decisions.md) · [Roadmap](../roadmap.md) · [Current test commands](../testing.md)
 
@@ -22,20 +22,9 @@ Existing activity does not need to carry over. This is a one-time decision for t
 
 The [initialization checks](../dotnet-10-plan.md#4-separate-verification-before-rollout) use synthetic equivalents. Games, scores and Beach List requests in the local review session are examples for testing. Keep them separate from the application seeds.
 
-## Proposed local session
+## Local session
 
-Today the [HTTP suite](../testing.md#http-integration-suite) sends requests inside the test process. Postman cannot connect to it. **Do not start the normal application for this workflow.** It attempts migrations and starts background work.
-
-1. **Start** a separate, non-publishable development host with one documented command. Use Kestrel on loopback only and share the test setup for routing, mapping, repositories and fakes. Start with an empty in-memory SQLite database and seed the same six synthetic members, a game, scores and Beach List items. Keep changes for the session.
-2. **Import** the repository collection and local environment template. Set `{{baseUrl}}` to the loopback URL and choose a synthetic caller. Keep separate variables for the caller, target member and score. Supply any temporary authentication values [locally in Postman](https://learning.postman.com/docs/use/send-requests/variables/share-variables/). Exports contain only placeholders and synthetic examples.
-3. **Send** a saved request from the Legacy or V2 folder. Compare the actual status, headers and body with the saved example and assertions. Inspect simulated events in the local host output.
-4. **Reset** by restarting the host. Verify that data and event history return to their starting state and the collection passes twice from a clean start.
-
-| First review | What to check |
-|---|---|
-| Legacy scores | Use `GET /api/scores` to pick a nonzero score. Send `POST /api/updateScore/{{scoreId}}` with `{"winCount":0}`. Check 204 with an empty body, read back zero and expect one simulated update. A negative count returns 400 and an unknown score returns 404. Neither changes the stored score or adds an event. |
-| Legacy Beach List | Send `GET /api/requestedItems/notCompleted` and verify that only open requests appear, oldest first. |
-| V2 probe | Send `GET /api/v2/smoke`. An allowed synthetic caller gets 200 and `{"version":2}`. Missing identity or the legacy header alone gets 401, a Bearer challenge and `no seagulls allowed in v2`. An authenticated caller without access gets 403. |
+[Run the local API and import the collection](../local-api.md). Kestrel exposes a small set of routes on loopback and shares the [HTTP suite’s](../testing.md#http-integration-suite) isolated services. Restart to reset scores, Beach List items and simulated notifications. The defaults make a full collection run repeatable without account setup or credentials.
 
 Allow only the selected local routes. Reject external targets, redirects and database overrides. Keep synthetic caller selection and the probe confined to the development and test hosts. Use fixed provider responses and in-memory events. Exclude normal startup, timers, migrations, management actions, webhooks, real delivery and outbound requests. Avoid a reset endpoint.
 

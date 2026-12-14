@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Current HTTP contract](api-current.md) · [Messaging](messaging.md) · [Testing milestone](https://github.com/akm0012/BeachBuddy_API/milestone/1)
 
-**Local HTTP testing** — The current test server is in-process only. See the [.NET 10 upgrade record](dotnet-10-plan.md) and [proposed local Postman session](decisions/0009-upgrade-and-local-review.md#proposed-local-session).
+**Local HTTP testing** — To send requests from Postman, follow the [local API quickstart](local-api.md). The automated tests start and stop their own hosts.
 
 ## Run the unit suite
 
@@ -53,6 +53,8 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 `ApiHost` uses ASP.NET Core TestServer with the real `Startup.Configure` middleware, controllers, mapping profiles and repository. It skips the production entry point and service registration. The test build generates a temporary header value. The host registers no worker, intercepts notifications and rejects unexpected dependencies. `EnsureCreated` uses the entity model with the seed-only model override replaced by synthetic fixtures. This checks relational behavior without applying historical migrations or loading personal seed records.
 
+[LocalApiTests](../../tests/BeachBuddy.IntegrationTests/LocalApiTests.cs) also exercise Kestrel over real loopback HTTP with an automatically assigned port. They verify the local route restrictions, synthetic callers, score and event state, port release and restart. This host always uses in-memory SQLite, even when the TestServer cases run against disposable SQL Server.
+
 ## V2 route boundary
 
 Use the same isolated host and database selection to run [RouteBoundaryTests](../../tests/BeachBuddy.IntegrationTests/V2/RouteBoundaryTests.cs).
@@ -62,7 +64,7 @@ BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c
   --filter 'FullyQualifiedName~RouteBoundaryTests'
 ```
 
-Set the mode to `sqlserver` for the disposable SQL Server run. The existing integration job runs these cases on each PR. MVC discovers controllers from the API assembly by default. Only `OpenAsync(withV2Probe: true)` adds the test controller and authorization handler. The suite checks the default route table separately, tests [V2 success and denial](api-v2-foundation.md) and checks that a V2 caller gets no special access outside the prefix. The webhook check uses GET to exercise routing without invoking the SMS action.
+Set the mode to `sqlserver` for the disposable SQL Server run. The existing integration job runs these cases on each PR. MVC discovers controllers from the API assembly by default. The local host and `OpenAsync(withV2Probe: true)` opt into the test controller and authorization handler. The suite checks the default route table separately, verifies local headers grant no access there, tests [V2 success and denial](api-v2-foundation.md) and checks that a V2 caller gets no special access outside the prefix. The webhook check uses GET to exercise routing without invoking the SMS action.
 
 ## Android HTTP contracts
 

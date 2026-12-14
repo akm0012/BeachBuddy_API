@@ -8,7 +8,7 @@ The existing .NET application reserves the path segment `/api/v2`. It ships **no
 
 [Startup](../../BeachBuddy/Startup.cs) applies the [V2 policy](../../BeachBuddy/V2/ApiV2.cs) before dispatch. It requires an authenticated caller and an explicit grant of V2 access. There is no production grant handler yet. The legacy header cannot satisfy the policy. The check covers the whole segment, including unknown V2 paths, so access is checked before a route can return 404. Other paths retain the existing header, static file and webhook behavior.
 
-The following examples use the **test host only**. The test injects a synthetic principal directly into TestServer. There is no HTTP header for granting test access.
+The following examples use the **isolated hosts only**. Tests inject a synthetic principal directly into TestServer. The [local Postman host](local-api.md) accepts a synthetic caller selector. The normal API has neither the probe nor the selector.
 
 | Request | Caller | Expected result |
 |---|---|---|
@@ -31,7 +31,7 @@ Keep one application. Add folders as the feature needs them.
 
 ## Upgrade order
 
-[Decision 0009](decisions/0009-upgrade-and-local-review.md) puts the [.NET 10 upgrade](dotnet-10-plan.md) immediately after the route boundary. Follow it with an isolated local API and Postman collection before response conventions and OpenAPI. Deployment is a separate step.
+[Decision 0009](decisions/0009-upgrade-and-local-review.md) puts the [.NET 10 upgrade](dotnet-10-plan.md) immediately after the route boundary. Use the [local API and Postman collection](local-api.md) to review response conventions and OpenAPI. Deployment is a separate step.
 
 The upgrade can break the unversioned API if necessary. Preserve the historical examples, document differences and test affected shared behavior as described in [the V2 decision](decisions/0007-api-v2.md).
 

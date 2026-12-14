@@ -1,0 +1,800 @@
+{
+  "info": {
+    "name": "Beach Buddy • Local API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run ./run-local.sh, select Beach Buddy • Local only and send a request. For a complete pass, restart the host and run both folders in order. All examples are synthetic."
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const base = pm.variables.get('baseUrl');",
+          "const url = pm.variables.replaceIn(pm.request.url.toString());",
+          "if (base !== 'http://localhost:30092' || !url.startsWith(base + '/api/')) {",
+          "    console.error('Select the Beach Buddy local environment. Only http://localhost:30092 is allowed.');",
+          "    pm.execution.skipRequest();",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Legacy",
+      "description": "Run in order after starting the local API. The score update changes one synthetic member. Restart the host to reset the data.",
+      "item": [
+        {
+          "name": "Read the six starting scores",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/scores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Read the six starting scores', () => {",
+                  "    const scores = pm.response.json();",
+                  "    pm.expect(scores).to.have.lengthOf(6);",
+                  "    const row = scores.find(s => s.id === pm.variables.get('scoreId'));",
+                  "    pm.expect(row.userId).to.equal(pm.variables.get('targetUserId'));",
+                  "    pm.expect(row.name).to.equal('Volley');",
+                  "    pm.expect(row.winCount).to.equal(6);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal('0');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Read the six starting scores",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/scores"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Local-Event-Count",
+                  "value": "0"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000001\",\n    \"name\": \"Volley\",\n    \"winCount\": 6,\n    \"userId\": \"10000000-0000-0000-0000-000000000001\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000002\",\n    \"name\": \"Volley\",\n    \"winCount\": 5,\n    \"userId\": \"10000000-0000-0000-0000-000000000002\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000003\",\n    \"name\": \"Volley\",\n    \"winCount\": 4,\n    \"userId\": \"10000000-0000-0000-0000-000000000003\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000004\",\n    \"name\": \"Volley\",\n    \"winCount\": 3,\n    \"userId\": \"10000000-0000-0000-0000-000000000004\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000005\",\n    \"name\": \"Volley\",\n    \"winCount\": 2,\n    \"userId\": \"10000000-0000-0000-0000-000000000005\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000006\",\n    \"name\": \"Volley\",\n    \"winCount\": 1,\n    \"userId\": \"10000000-0000-0000-0000-000000000006\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Set the first score to zero",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/updateScore/{{scoreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updateScore",
+                "{{scoreId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"winCount\": 0}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));",
+                  "pm.test('Set the first score to zero', () => {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event')).to.equal('ScoreUpdated');",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal('1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Set the first score to zero",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/updateScore/{{scoreId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"winCount\": 0}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [
+                {
+                  "key": "X-Local-Event",
+                  "value": "ScoreUpdated"
+                },
+                {
+                  "key": "X-Local-Event-Count",
+                  "value": "1"
+                }
+              ],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Reject a negative score",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/updateScore/{{scoreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updateScore",
+                "{{scoreId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"winCount\": -1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/plain'));",
+                  "pm.test('Reject a negative score', () => {",
+                  "    pm.expect(pm.response.text()).not.to.be.empty;",
+                  "    pm.expect(pm.response.headers.has('X-Local-Event')).to.equal(false);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal('1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Reject a negative score",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/updateScore/{{scoreId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"winCount\": -1}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain; charset=utf-8"
+                },
+                {
+                  "key": "X-Local-Event-Count",
+                  "value": "1"
+                }
+              ],
+              "body": "You can't be that bad! Win count must be greater than 0."
+            }
+          ]
+        },
+        {
+          "name": "Reject a missing score",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/updateScore/{{unknownScoreId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "updateScore",
+                "{{unknownScoreId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"winCount\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json'));",
+                  "pm.test('Reject a missing score', () => {",
+                  "    pm.expect(pm.response.json().status).to.equal(404);",
+                  "    pm.expect(pm.response.headers.has('X-Local-Event')).to.equal(false);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal('1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Reject a missing score",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/updateScore/{{unknownScoreId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"winCount\": 1}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json; charset=utf-8"
+                },
+                {
+                  "key": "X-Local-Event-Count",
+                  "value": "1"
+                }
+              ],
+              "body": "{\n  \"title\": \"Not Found\",\n  \"status\": 404\n}"
+            }
+          ]
+        },
+        {
+          "name": "Read back zero and one event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/scores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "scores"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Read back zero and one event', () => {",
+                  "    const scores = pm.response.json();",
+                  "    pm.expect(scores).to.have.lengthOf(6);",
+                  "    const row = scores.find(s => s.id === pm.variables.get('scoreId'));",
+                  "    pm.expect(row.userId).to.equal(pm.variables.get('targetUserId'));",
+                  "    pm.expect(row.name).to.equal('Volley');",
+                  "    pm.expect(row.winCount).to.equal(0);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal('1');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Read back zero and one event",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/scores"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "X-Local-Event-Count",
+                  "value": "1"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000001\",\n    \"name\": \"Volley\",\n    \"winCount\": 0,\n    \"userId\": \"10000000-0000-0000-0000-000000000001\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000002\",\n    \"name\": \"Volley\",\n    \"winCount\": 5,\n    \"userId\": \"10000000-0000-0000-0000-000000000002\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000003\",\n    \"name\": \"Volley\",\n    \"winCount\": 4,\n    \"userId\": \"10000000-0000-0000-0000-000000000003\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000004\",\n    \"name\": \"Volley\",\n    \"winCount\": 3,\n    \"userId\": \"10000000-0000-0000-0000-000000000004\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000005\",\n    \"name\": \"Volley\",\n    \"winCount\": 2,\n    \"userId\": \"10000000-0000-0000-0000-000000000005\"\n  },\n  {\n    \"id\": \"20000000-0000-0000-0000-000000000006\",\n    \"name\": \"Volley\",\n    \"winCount\": 1,\n    \"userId\": \"10000000-0000-0000-0000-000000000006\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "List open Beach List requests",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/requestedItems/notCompleted",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "requestedItems",
+                "notCompleted"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('List open Beach List requests', () => {",
+                  "    const items = pm.response.json();",
+                  "    pm.expect(items.map(i => i.name)).to.eql(['Towels', 'Ice']);",
+                  "    pm.expect(items.every(i => i.isRequestCompleted === false)).to.equal(true);",
+                  "    pm.expect(items[0].requestedByUserId).to.equal(pm.variables.get('targetUserId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "List open Beach List requests",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/requestedItems/notCompleted"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"30000000-0000-0000-0000-000000000001\",\n    \"name\": \"Towels\",\n    \"count\": 2,\n    \"requestedByUserId\": \"10000000-0000-0000-0000-000000000001\",\n    \"requestedByUser\": {\n      \"id\": \"10000000-0000-0000-0000-000000000001\",\n      \"firstName\": \"Member 6\",\n      \"lastName\": \"Test1\",\n      \"fullName\": \"Member 6 Test1\",\n      \"skinType\": 1,\n      \"phoneNumber\": \"synthetic\",\n      \"photoUrl\": \"/synthetic/avatar.png\",\n      \"scores\": []\n    },\n    \"isRequestCompleted\": false,\n    \"createdDateTime\": \"2026-06-01T12:00:00+00:00\",\n    \"completedDateTime\": null\n  },\n  {\n    \"id\": \"30000000-0000-0000-0000-000000000003\",\n    \"name\": \"Ice\",\n    \"count\": 1,\n    \"requestedByUserId\": \"10000000-0000-0000-0000-000000000003\",\n    \"requestedByUser\": {\n      \"id\": \"10000000-0000-0000-0000-000000000003\",\n      \"firstName\": \"Member 4\",\n      \"lastName\": \"Test3\",\n      \"fullName\": \"Member 4 Test3\",\n      \"skinType\": 3,\n      \"phoneNumber\": \"synthetic\",\n      \"photoUrl\": \"/synthetic/avatar.png\",\n      \"scores\": []\n    },\n    \"isRequestCompleted\": false,\n    \"createdDateTime\": \"2026-06-01T12:02:00+00:00\",\n    \"completedDateTime\": null\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "V2",
+      "description": "The smoke action and caller selectors exist only in the isolated host. These examples do not use Firebase.",
+      "item": [
+        {
+          "name": "Anonymous request",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/smoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "smoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/plain'));",
+                  "pm.test('Anonymous request', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "    pm.expect(pm.response.text()).to.equal('no seagulls allowed in v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Anonymous request",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain; charset=utf-8"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "body": "no seagulls allowed in v2"
+            }
+          ]
+        },
+        {
+          "name": "Legacy access alone",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "AppToken",
+                "value": "{{legacyAccess}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/smoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "smoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/plain'));",
+                  "pm.test('Legacy access alone', () => {",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "    pm.expect(pm.response.text()).to.equal('no seagulls allowed in v2');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Legacy access alone",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "AppToken",
+                    "value": "{{legacyAccess}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/plain; charset=utf-8"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "body": "no seagulls allowed in v2"
+            }
+          ]
+        },
+        {
+          "name": "Caller without V2 access",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "denied"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/smoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "smoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('Caller without V2 access', () => {",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Caller without V2 access",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "denied"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Allowed synthetic member",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Local-Caller",
+                "value": "{{caller}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v2/smoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v2",
+                "smoke"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response type', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('Allowed synthetic member', () => {",
+                  "    pm.expect(pm.response.json()).to.eql({version: 2});",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Allowed synthetic member",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Local-Caller",
+                    "value": "{{caller}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/smoke"
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"version\": 2\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
