@@ -1,4 +1,4 @@
-# 0008 · Beach List access, corrections and the beach day
+# 0008 · Sign-in and the shared Beach List
 
 **Owner feedback · 13 December 2026 · Andrew**
 
@@ -46,12 +46,20 @@ Andrew suggested a swipe followed by confirmation. Target a single request by ID
 
 **Tablet setup** — Andrew will set up the tablet. Use the same phone-number sign-in experience as on a phone. For the simplest setup, treat pairing as signing in on that tablet. To replace it, Andrew ends the old tablet’s access and signs in on the new one. Revoking the tablet leaves the phone signed in. Until signed in, or after revocation, the tablet cannot read or write the list. Keep its permissions limited to shared actions. Signing in as the owner grants no device administration or personal notification access through the shared screen.
 
-The separate session is a design choice to make replacement simple. The verification step follows the [sign-in decision](#personal-sign-in-remains-open). Scores and reminders still distinguish the caller from the selected target.
+The separate tablet session is a design choice to make replacement simple. Account-wide revocation affects all devices using that account. Scores and reminders still distinguish the caller from the selected target.
 
-## Personal sign-in remains open
+## Sign-in and recovery
 
-[Andrew prefers phone-number sign-in](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7686936491) without a required password or Twilio. [His cost rule](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687301091) is to use a Firebase one-time code if free, otherwise owner approval for each new device. Keep the six existing roster identities. Entering a number alone never grants access.
+[Andrew selected Firebase phone authentication in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687510244) and accepted the possibility of occasional verification charges. This replaces the [earlier conditional choice](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687301091) between Firebase and owner approval. The same sign-in experience applies to phones and the shared tablet.
 
-**Pricing checked 13 December 2026** — [Google lists the first ten verification texts each day at no charge](https://cloud.google.com/identity-platform/pricing). Additional texts to US numbers cost $0.01 each. [Firebase requires the pay-as-you-go Blaze plan](https://firebase.google.com/docs/auth/limits) to send them. Six one-code sign-ins fit the allowance, but resends can incur charges.
+| Situation | Expected experience |
+|---|---|
+| First sign-in | Enter a phone number and the one-time code Firebase sends by SMS. No app password, Twilio verification or routine owner approval. Only a verified identity linked to one of the six existing roster entries can use the API. |
+| Return to the app | Stay signed in across app launches, restarts and long gaps. Renew the session silently. No periodic code prompts. |
+| Sign out | End access on that device. Signing in again requires verification. |
+| Lost or replaced phone | Andrew can revoke access through Firebase administration. On a replacement, verify the same number to return to the same roster entry and history. A new installation never creates a seventh member. |
+| Owner revocation | Andrew can disable the account in the Firebase console. Deny access across its devices while disabled. After access is restored, require fresh verification. |
 
-**Pending [#52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687322003)** — Confirm whether the risk of overage charges is acceptable or billing must be avoided entirely. The proposed recovery flow keeps a member signed in between visits and lets Andrew revoke a lost phone and approve a number change on the same roster entry. Provider setup and billing require separate authorization. This decision changes no service or data.
+**Session design** — The goal is uninterrupted use while the session is valid. [Firebase renews short-lived ID tokens](https://firebase.google.com/docs/auth/admin/manage-sessions). A device that has lost its credentials must verify again. The API must enforce revocation. Ending only the tablet’s access requires a separate installation check because Firebase account revocation applies to the user. For a changed number, the proposed recovery path is for Andrew to verify the change and retain the existing roster entry.
+
+**Cost and rollout** — [Firebase requires the pay-as-you-go Blaze plan](https://firebase.google.com/docs/auth/limits) for verification texts. On 13 December 2026, [Google listed ten free texts per day and $0.01 per additional US text](https://cloud.google.com/identity-platform/pricing). Recheck rates before rollout. Billing, provider configuration, [phone-number consent](https://firebase.google.com/docs/auth/ios/phone-auth) and live verification require separate work. This decision covers sign-in only. Push delivery and retirement of legacy Twilio commands and reminders remain separate.

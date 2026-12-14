@@ -25,9 +25,10 @@
 
 ## 2 · Establish identity and delivery foundations
 
-**Depends on** phase 1, the accepted roster and permissions, and a choice of enrollment and push mechanisms.
+**Depends on** phase 1 and the accepted roster and permissions. [Firebase phone sign-in](decisions/0008-v2-beach-list.md#sign-in-and-recovery) is decided. Push delivery still needs a provider choice.
 
-- Bind verified personal devices to the six existing roster records. Use the same sign-in flow on the shared tablet with limited, separately revocable access. Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
+- Bind verified identities to the six existing roster records. Use the same sign-in flow on the shared tablet with limited, separately revocable access. Test silent renewal across launches, explicit sign-out, owner revocation and phone replacement with synthetic identities. Keep live Firebase setup and billing separately authorized.
+- Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
 - Use synthetic fixtures for Android and iOS scaffolding once the initial schema is available. Reconcile duplicate legacy game names, device ownership and phone data separately. Never guess an owner for an anonymous legacy token.
 - **Exit when** all six synthetic members and a tablet can enroll. Every member can target each of the six for scores and reminder creation. Invalid targets, unpaired devices and cross-member device management fail. Rotation and logout revoke stale delivery addresses. Provider outages do not duplicate a committed write.
 
@@ -54,12 +55,12 @@
 - Let anyone in the roster set anyone’s reminder and update anyone’s score. Show the selected member before submission. Persist the affected member and the caller separately. Test replacement and cancellation rules. Keep SMS and push mutually exclusive per scheduled stage during transition.
 - **Exit when** all 36 initiator/target combinations work for both actions, including self. For A setting B’s reminder, B’s device is the proposed alert destination and A gets confirmation. Verify no alert on the tablet. Worker restart, retry and rescheduling must avoid duplicate logical alerts. Validate concurrent scoring, all six UV profiles, time boundaries and provider outages. Record V1 evidence against the matrix. N3 and the TV portion of N2 are deferred.
 
-## 6 · Retire SMS and Twilio deliberately
+## 6 · Retire legacy SMS and Twilio deliberately
 
 **Depends on** phases 3–5, all six people using the replacement workflows, an agreed transition period and explicit operational authorization. TV, iPad and full iPhone dashboard parity are not prerequisites.
 
-- Review [every command and dependency](messaging.md). Move the last users, drain or reconcile outstanding reminders, verify remaining callers, switch off sends and webhook traffic under a reversible rollout, then remove packages, DI, handlers, health coupling, phone dependence and provider configuration. Close external resources only with separate approval after rollback is no longer required.
-- **Exit when** the API builds, starts, passes contract tests and runs every retained workflow with no Twilio package or credential. The webhook is gone. No runtime callers, pending SMS timers or outgoing attempts remain over the agreed window. Both clients function on a non-SMS identity. Record data retention and provider billing verification.
+- Review [every command and dependency](messaging.md). Move the last users, drain or reconcile outstanding reminders, verify remaining callers, switch off sends and webhook traffic under a reversible rollout, then remove Twilio packages, DI, handlers, health coupling and provider configuration. Close external resources only with separate approval after rollback is no longer required.
+- **Exit when** the API builds, starts, passes contract tests and runs every retained workflow with no Twilio package or credential. The webhook is gone. No Twilio callers, pending SMS reminders or Twilio send attempts remain over the agreed window. Firebase verification texts remain available for sign-in. Record data retention and provider billing verification.
 
 ## 7 · Evaluate and optionally move production
 

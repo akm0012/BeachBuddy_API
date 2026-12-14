@@ -4,7 +4,7 @@
 
 **Accepted direction** — [API V2](decisions/0007-api-v2.md) is the new contract for Android V3 and SwiftUI. The prefix is `/api/v2`. The [first release scope](decisions/0001-v1-scope.md) is unchanged. Resource names, authentication and delivery details below remain proposals unless covered by a specific decision.
 
-Use the existing six roster IDs. Derive the authenticated caller from a personal session or enrolled tablet. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
+Use the existing six roster IDs. [Firebase phone verification](decisions/0008-v2-beach-list.md#sign-in-and-recovery) establishes the caller’s identity. Require an active session linked to an authorized roster member and enforce the tablet’s limited permissions. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
 
 ## Common behavior
 
@@ -20,7 +20,7 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /me` | Authenticated identity, membership, capabilities and display mode. Identity enrollment is provider-specific. No phone lookup in ordinary API calls. |
+| `GET /me` | Authenticated identity, membership, capabilities and display mode. No phone lookup or SMS code in ordinary API calls. |
 | `GET /members` and `GET /members/{id}/photo` | Minimal authorized roster and images. Use stable roster IDs and names. Keep phone numbers and device addresses private. For the dashboard, expose only the profile inputs or computed estimates needed for the existing skin-type calculation. |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
