@@ -20,7 +20,7 @@ Andrew suggested bounded exponential backoff for dashboard reads. Clients can st
 
 Both Android V2 and V3 declare `beachConditions`, `dashboardUvDto` and `weatherInfo` as non-null in `DashboardDto.kt`. The [current API](../api-current.md) can already return null sections, and a UV or weather timeout can escape the action. Existing clients cannot be assumed to handle additional nulls.
 
-Keep the legacy route available. Publish the nullable schema and fixtures on a compatible contract, such as the [proposed versioned dashboard](../api-next.md). Verify nullable decoding, storage and rendering in V3 before switching it over. Keep V2 read-only. Future SwiftUI consumers should model unavailable data explicitly.
+[Decision 0007](0007-api-v2.md) supersedes the earlier plan to keep the legacy dashboard available during migration. Publish the nullable schema and fixtures for the [API V2 dashboard](../api-next.md). Verify nullable decoding, storage and rendering in Android V3. Keep Android V2 read-only. SwiftUI consumers should model unavailable data explicitly.
 
 ## Verification
 

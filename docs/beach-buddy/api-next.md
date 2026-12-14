@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Existing HTTP behavior](api-current.md) · [Architecture](architecture.md) · [Open decisions](decisions.md)
 
-**Technical proposal** — The owner confirmed [V1 product scope](decisions/0001-v1-scope.md). The new route names, authentication and delivery details below are still proposals. Use `/api/v1` alongside the unversioned legacy routes. The contract version is independent of product and Android versions.
+**Accepted direction** — [API V2](decisions/0007-api-v2.md) is the new contract for Android V3 and SwiftUI. The prefix is `/api/v2`. The [first release scope](decisions/0001-v1-scope.md) is unchanged. Resource names, authentication and delivery details below remain proposals unless covered by a specific decision.
 
 Use the existing six roster IDs. Derive the authenticated caller from a personal session or enrolled tablet. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
 
@@ -16,7 +16,7 @@ Use the existing six roster IDs. Derive the authenticated caller from a personal
 
 ## Candidate resources
 
-Paths below are relative to `/api/v1`. The existing inventory has no known native workflow. Keep it outside the first contract pending a usage decision.
+Paths below are relative to `/api/v2`. The existing inventory has no known native workflow. Keep it outside the first contract pending a usage decision.
 
 | Resource | Access and semantics |
 |---|---|
@@ -84,6 +84,6 @@ Store a domain event and the mutation in one database transaction. A background 
 | `dashboard.refreshRequested` | Paired displays under agreed scope. | Fetch dashboard once, throttle bursts. No echo broadcast. |
 | `reminder.dryDue`, `reminder.reapplyDue` | Only eligible personal installations of the selected recipient. Generic lock-screen text. | Check active cycle, stage and expiry before sending. Deep link to authenticated status. Suppress obsolete cycles. |
 
-Do not include a bearer token, full member record, phone number, skin type or request text in the push payload. Use distinct events for shared and private content. Preserve legacy event names only in a transitional adapter for approved old clients. Never send private events to the legacy flat token table.
+Do not include a bearer token, full member record, phone number, skin type or request text in the push payload. Use distinct events for shared and private content. Legacy event names are reference material for client behavior. Never send private events to the legacy flat token table.
 
 **Failure contract** — A successful write remains successful when a notification provider is unavailable. Retry transient deliveries with backoff, bounded attempts and expiry. Retire permanently invalid addresses. Record one logical delivery per event and installation. Physical delivery may repeat or fail. Deduplicate event IDs and reconcile on launch, resume, reconnect and pull. A user who denies notifications must still be able to use the app.

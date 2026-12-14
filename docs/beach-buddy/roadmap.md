@@ -2,32 +2,32 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 13 December 2026** — Discovery and [handbook installation](decisions/0002-shared-handbook.md) are complete. The [V1 product scope](decisions/0001-v1-scope.md) is confirmed. The API has [unit and HTTP regression suites](testing.md) with a [coverage baseline](testing.md#api-coverage-baseline). The broader technical design and implementation sequence remain proposals.
+**Current status · 13 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. The next priority is a fresh contract under `/api/v2` for Android V3 and SwiftUI. No active clients were reported. Keep the unversioned API for reference and debugging. The detailed design and delivery sequence below remain proposals.
 
-**First milestone** — [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) covers characterization before refactoring. PRs run unit tests and [isolated HTTP tests](testing.md#http-integration-suite) with disposable SQL Server. [Open decisions](https://github.com/akm0012/BeachBuddy_API/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22needs%20Andrew%20review%22) stay separate from the observed behavior. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
+**Testing baseline** — All 11 issues in [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) are complete. Keep the [coverage baseline](testing.md#api-coverage-baseline) for comparison and add tests with each V2 feature. Legacy-only bug fixes are outside the critical path. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
 **Release focus** — Ship the iPhone Beach List alongside the shared Android tablet. Prove the same request works on both before building additional screens. Android V2 remains a reference. Full mobile parity is a longer-term goal. iPad, Android TV and Apple TV are deferred.
 
 ## 0 · Establish the baseline and agree on the first implementation task
 
-- **Completed** — The API owns the handbook. The API, Android V3 and iOS folders have local `AGENTS.md` instructions. V2 remains untouched. The original source findings and accepted scope are recorded separately.
+- **Completed** — The API owns the handbook. The API, Android V3 and iOS folders have local `AGENTS.md` instructions. Android V2 remains untouched. The original source findings and accepted scope are recorded separately.
 - **Open** — Check required operator commands, outside API consumers, tablet hardware and outstanding design details as relevant to the first task.
 - **Exit when** each legacy workflow has a disposition or tracked decision and the first implementation scope is agreed.
 
-## 1 · Contain risk and make tests safe
+## 1 · Establish a safe API V2 foundation
 
 **Depends on** authorization for the relevant code or operational work.
 
-- Address R1–R5. Verify production exposure and backups privately. Disable destructive management paths in production, protect the temporary webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Do not strand necessary legacy users.
-- Extend the disposable SQL test host and legacy contract cases as behavior changes. Align supported runtime, EF and image versions, static files and migration strategy. Keep migration and access changes independently reversible.
+- Start with the V2 route boundary and an isolated HTTP test. Document the first request, response and error examples. Reuse the disposable SQL host and fake providers. When shared logic changes, run the affected legacy cases and explain any intentional differences.
+- Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
-- **Exit when** a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, sanitized CI builds without live credentials, every retained legacy client call has a success and error fixture, restore on an isolated copy succeeds, and missing or changed UV data cannot show the sample value as a live result.
+- **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, restore on an isolated copy succeeds, and missing or changed UV data cannot show the sample value as a live result.
 
-## 2 · Establish identity, API versioning and delivery foundations
+## 2 · Establish identity and delivery foundations
 
 **Depends on** phase 1, the accepted roster and permissions, and a choice of enrollment and push mechanisms.
 
-- Bind verified personal devices to the six existing roster records. Pair the shared tablet separately with access to interactive features. Define operator-only capabilities. Add installation revocation, consent, a versioned HTTP namespace, OpenAPI examples and durable delivery records. Preserve the legacy adapter during migration.
+- Bind verified personal devices to the six existing roster records. Pair the shared tablet separately with access to interactive features. Define operator-only capabilities. Add installation revocation, consent, OpenAPI examples and durable delivery records. Test V2 access independently of legacy client credentials.
 - Use synthetic fixtures for Android and iOS scaffolding once the initial schema is available. Reconcile duplicate legacy game names, device ownership and phone data separately. Never guess an owner for an anonymous legacy token.
 - **Exit when** all six synthetic members and a tablet can enroll. Every member can target each of the six for scores and reminder creation. Invalid targets, unpaired devices and cross-member device management fail. Rotation and logout revoke stale delivery addresses. Provider outages do not duplicate a committed write.
 
@@ -35,7 +35,7 @@
 
 **Depends on** phase 2 and decision 05 for history and removal. Covers L1–L5, X1 and the agreed subset of X2.
 
-- First support REST creation with requester, quantity, reliable change events and an authoritative board including today’s completions. Use the same business rules for retained SMS requests.
+- First support REST creation with requester, quantity, reliable change events and an authoritative board including today’s completions. Verify permanent completion and unchanged retries. Check the SMS path if it shares a changed rule.
 - Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. Include attribution for requests entered on a shared device.
 - **Exit when** an iPhone can request two towels, the tablet can check them off, and a second phone can recover the completed row on refresh. Repeat with tablet creation and iPhone completion. Retried creates produce one row. A failed completion can be retried. Day rollover and offline recovery pass with push disabled.
 
