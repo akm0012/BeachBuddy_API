@@ -2,6 +2,8 @@
 
 [Handbook](index.md) · [Current HTTP contract](api-current.md) · [Messaging](messaging.md) · [Testing milestone](https://github.com/akm0012/BeachBuddy_API/milestone/1)
 
+**Planning ahead** — See the [.NET 10 upgrade plan](dotnet-10-plan.md) and [proposed local Postman session](decisions/0009-upgrade-and-local-review.md#proposed-local-session). The current test server is in-process only. The commands below still use .NET 8.
+
 ## Run the unit suite
 
 From the repository root, use the .NET 8 SDK with the ASP.NET Core 8 runtime. CI uses SDK 8.0.428 to match the current API target. Package restore requires NuGet access. Unit tests need no application configuration, credentials, running host, Docker or database.

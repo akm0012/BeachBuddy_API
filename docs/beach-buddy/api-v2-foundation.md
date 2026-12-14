@@ -31,7 +31,7 @@ Keep one application. Add folders as the feature needs them.
 
 ## Upgrade order
 
-[Andrew’s decision on .NET 10 timing](https://github.com/akm0012/BeachBuddy_API/issues/71#issuecomment-7701953237) puts the move to .NET 10 LTS immediately after the route boundary, before response conventions and OpenAPI. Track the upgrade separately. Check SDK and package compatibility, then run unit and isolated HTTP tests with SQL Server locally and in CI. Deployment is a separate step.
+[Decision 0009](decisions/0009-upgrade-and-local-review.md) puts the [.NET 10 upgrade](dotnet-10-plan.md) immediately after the route boundary. Follow it with an isolated local API and Postman collection before response conventions and OpenAPI. Deployment is a separate step.
 
 The upgrade can break the unversioned API if necessary. Preserve the historical examples, document differences and test affected shared behavior as described in [the V2 decision](decisions/0007-api-v2.md).
 
