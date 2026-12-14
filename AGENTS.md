@@ -11,6 +11,7 @@ Read [the handbook](docs/beach-buddy/index.md) and [roadmap](docs/beach-buddy/ro
 
 ## GitHub Issues and pull requests
 
+- Read the latest issue or PR comments and relevant review threads before responding. When authorized to post, start every AI-authored GitHub comment, review or reply, including inline review comments, with exactly `🤖: ` (robot, colon, one space). For example, `🤖: I added a regression test for this case.` Keep the prefix off Andrew’s own comments and off issue and PR titles and descriptions.
 - Track actionable work in the owning repository’s GitHub Issues. Check open and closed issues first. Use `$create-issue` for authorized new tasks or bugs. Include observable acceptance criteria, dependencies, labels and the relevant milestone. Keep sensitive findings private. Follow the [tracking decision](docs/beach-buddy/decisions/0004-github-issues.md).
 - For tracked work, include the issue number in the topic branch when practical. In `$open-pr`, use `--closes NUMBER` only when merging into the default branch completes the issue. Use `--refs NUMBER` for partial work or a bug a test documents but leaves unresolved. Small changes can go directly to a PR.
 
