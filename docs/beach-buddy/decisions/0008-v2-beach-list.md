@@ -1,6 +1,6 @@
 # 0008 · Sign-in and the shared Beach List
 
-**Owner feedback · 13 December 2026 · Andrew**
+**Owner feedback · 13–15 December 2026 · Andrew**
 
 [Decision register](../decisions.md) · [API V2](0007-api-v2.md) · [First release](0001-v1-scope.md)
 
@@ -44,9 +44,21 @@ Andrew suggested a swipe followed by confirmation. Target a single request by ID
 | A adds towels on a phone. Someone checks them off on the tablet signed in as B. | A requested them. B gets completion credit, whoever tapped the screen. |
 | Someone adds ice on the tablet signed in as B. C checks it off on a phone. | B requested it. C gets completion credit. |
 
-**Tablet setup** — Andrew will set up the tablet. Use the same phone-number sign-in experience as on a phone. For the simplest setup, treat pairing as signing in on that tablet. To replace it, Andrew ends the old tablet’s access and signs in on the new one. Revoking the tablet leaves the phone signed in. Until signed in, or after revocation, the tablet cannot read or write the list. Keep its permissions limited to shared actions. Signing in as the owner grants no device administration or personal notification access through the shared screen.
+## Shared tablet sessions
 
-The separate tablet session is a design choice to make replacement simple. Account-wide revocation affects all devices using that account. Scores and reminders still distinguish the caller from the selected target.
+**Accepted by Andrew on 15 December 2026** for [#60 · Shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60). Pairing means signing in on the tablet with the same phone-number verification used on a phone. Each device gets its own session for the signed-in roster member.
+
+| First release decision | Expected behavior |
+|---|---|
+| [Who can set up a tablet · #86](https://github.com/akm0012/BeachBuddy_API/issues/86#issuecomment-7744490448) | Any approved roster member can set up or replace a tablet using their own number and code. Andrew expects to handle most setups. No owner approval is required. |
+| [How the app chooses access · #85](https://github.com/akm0012/BeachBuddy_API/issues/85#issuecomment-7744526011) | The Android dashboard requests a shared session and the iPhone app requests a personal session automatically. Neither app asks the member to choose a mode at sign-in. |
+| [What stays private · #84](https://github.com/akm0012/BeachBuddy_API/issues/84#issuecomment-7744565328) | The API limits a shared session to shared actions, even when the owner signs in. Private alerts, account settings, device administration and owner tools stay off the shared screen. |
+
+The tablet needs an active session to read or change the Beach List. Anyone at the signed-in tablet can add items and [edit, delete or complete open items](#communal-edits). The [signed-in member gets credit](#who-acted-and-who-requested-the-item) without a requester picker. Scores and reminders still distinguish the caller from the selected target.
+
+**Replacement check** — Sign in on a phone and a tablet as the same member. Revoke just the tablet using the [owner command](../personal-sessions.md#owner-recovery). The phone stays signed in. The old tablet loses all list access. Verify that another approved member can sign in on the replacement and receive credit for a new request. Disabling the whole account affects all its devices.
+
+**After launch** — Andrew [deferred switching modes in Settings](https://github.com/akm0012/BeachBuddy_API/issues/85#issuecomment-7751470050). [#87 · Switch between shared and personal sessions](https://github.com/akm0012/BeachBuddy_API/issues/87) tracks that work, including fresh phone verification before returning to personal access.
 
 ## Sign-in and recovery
 
