@@ -16,7 +16,7 @@ Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/
 
 ## Inspect the OpenAPI document
 
-Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations under Sessions. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
 
 ## Try two phones
 
@@ -44,6 +44,19 @@ In **Beach Buddy API v2 → Shared tablet**, choose **Run folder** with **No env
 | 11–12 | An unknown mode gives 400 `invalidRequest`. Signing out the phone returns 204. |
 
 Allow a few seconds between runs. Restart the local host for a clean database. In [Scalar](http://localhost:30092/docs), use `local-2` as a fresh bearer value with `mode` set to `shared` and no proof at sign-in. Check the returned permissions, then supply that proof and bearer together to check or end the session. Each fixed alias is single-use for sign-in per server start.
+
+## Try the roster and photos
+
+In **Beach Buddy API v2 → Members**, run the folder once in order with **No environment**. The repository collection uses **Beach Buddy • Local only**. Expect **12 requests and 24 passing assertions**. Use the default synthetic member 1 for the saved examples.
+
+| Steps | Expected result |
+|---|---|
+| 01–03 | Personal sign-in, `/me` and `/members` return 200. Member 1 signs in as “Member 6” and sorts last. Each roster entry has only `id`, `displayName` and `photoUrl`. |
+| 04–05 | View the synthetic sun and waves as a 200 JPEG. The next request deliberately asks for a missing photo. A 404 `notFound` tells the app to show an initial. |
+| 06–08 | Sign in on a tablet. The caller has five shared capabilities. The same six members appear in the same order. |
+| 09–12 | An unknown member gets 403. Sign out the tablet with 204, confirm its photo request gets 401 and end the phone session with 204. |
+
+To see the image manually, send 01, then 04 before signing out. For a clean rerun, restart the isolated host. In [Scalar](http://localhost:30092/docs/#tag/members), use the [two credentials from sign-in](#try-two-phones) to test the three reads. See [member fields and startup guidance](decisions/0010-v2-roster.md).
 
 ## Review V2 responses
 
@@ -77,7 +90,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **46 requests and 119 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **58 requests and 143 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
@@ -86,6 +99,7 @@ On a fresh start, choose **Run collection** with all folders in the saved order 
 | Documentation | The OpenAPI contract describes only mobile V2 operations, their credentials and the shared error format. |
 | Authentication | Two independent phone sessions and three expected error cases. |
 | Shared tablet | Independent phone and tablet sessions, permission checks and revocation. |
+| Members | Caller, roster, JPEG, missing photo and denied reads on both devices. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -95,7 +109,7 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 
 | Method | Allowed API paths |
 |---|---|
-| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current` |
+| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current`, `/api/v2/me`, `/api/v2/members`, `/api/v2/members/{id}/photo` |
 | POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate`, `/api/v2/sessions` |
 | DELETE | `/api/v2/sessions/current` |
 

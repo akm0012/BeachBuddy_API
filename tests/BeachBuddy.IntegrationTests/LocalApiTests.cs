@@ -196,6 +196,49 @@ public class LocalApiTests
         denied.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
     }
 
+    [Theory]
+    [InlineData("personal")]
+    [InlineData("shared")]
+    public async Task MemberExamples_MatchLoopbackJsonAndAuthenticatedJpeg(string mode)
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        var paths = doc["paths"]!;
+        var schemas = doc["components"]!["schemas"]!.ToJsonString();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", "local-1");
+        using var response = await client.PostAsync($"/api/v2/sessions?mode={mode}", null, Cancellation);
+        var grant = (await response.Content.ReadFromJsonAsync<JsonObject>(Cancellation))!;
+        client.DefaultRequestHeaders.Add("X-Beach-Session", grant["sessionProof"]!.ToString());
+
+        foreach (var path in new[] { "/api/v2/me", "/api/v2/members" })
+        {
+            var json = paths[path]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!;
+            var actual = await client.GetFromJsonAsync<JsonNode>(path, Cancellation);
+            var example = path.EndsWith("/me") ? json["examples"]![mode]!["value"] : json["example"];
+            JsonNode.DeepEquals(actual, example).ShouldBeTrue();
+            ContractChecks.CheckExample(json["schema"], actual, schemas);
+        }
+
+        var photo = paths["/api/v2/members/{id}/photo"]!["get"]!;
+        var id = photo["parameters"]![0]!["example"]!.ToString();
+        var url = $"/api/v2/members/{id}/photo";
+        using var image = await client.GetAsync(url, Cancellation);
+        image.StatusCode.ShouldBe(OK);
+        image.Headers.CacheControl!.NoStore.ShouldBeTrue();
+        image.Content.Headers.ContentType!.MediaType.ShouldBe("image/jpeg");
+        image.Headers.GetValues("X-Content-Type-Options").Single().ShouldBe("nosniff");
+        image.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
+        var bytes = await image.Content.ReadAsByteArrayAsync(Cancellation);
+        bytes.ShouldBe(await File.ReadAllBytesAsync(
+            Path.Combine(AppContext.BaseDirectory, "MyStaticFiles", "images", "test-avatar.jpeg"), Cancellation));
+        using var missing = await client.GetAsync("/api/v2/members/10000000-0000-0000-0000-000000000002/photo", Cancellation);
+        await missing.CheckProblem(NotFound, "notFound");
+        using var blocked = await client.GetAsync("/api/v2/members/other/route", Cancellation);
+        blocked.StatusCode.ShouldBe(NotFound);
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
     private static HttpClient Connect(LocalApi api)
     {
         api.Address.IsLoopback.ShouldBeTrue();

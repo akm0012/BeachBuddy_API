@@ -112,8 +112,11 @@ internal sealed class LocalApi : IAsyncDisposable
         var path = request.Path;
         if (path == "/api/v2/sessions") return HttpMethods.IsPost(request.Method);
         if (path == "/api/v2/sessions/current") return HttpMethods.IsGet(request.Method) || HttpMethods.IsDelete(request.Method);
+        if (HttpMethods.IsGet(request.Method) && path.StartsWithSegments("/api/v2/members", out var member))
+            return !member.HasValue || (member.Value.Split('/') is ["", var memberId, "photo"] &&
+                Guid.TryParseExact(memberId, "D", out _));
         if (HttpMethods.IsGet(request.Method))
-            return path == "/api/users" || path == "/api/scores" || path == "/api/requestedItems" ||
+            return path == "/api/v2/me" || path == "/api/users" || path == "/api/scores" || path == "/api/requestedItems" ||
                    path == "/api/requestedItems/notCompleted" || path == "/api/dashboard" ||
                    path == "/api/v2/smoke" || path == "/api/v2/smoke/response";
         if (!HttpMethods.IsPost(request.Method)) return false;

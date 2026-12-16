@@ -18,7 +18,7 @@ The following examples use the **isolated hosts only**. Tests inject a synthetic
 
 [RosterSessions](../../BeachBuddy/V2/Sessions/RosterSessions.cs) resolves the caller before authorization. The grant requires a request-scoped record of the verified identity. Feature handlers must also check the appropriate [named policy](personal-sessions.md#check-permissions) against the active session. The isolated smoke probe can exercise these policies with a synthetic verifier.
 
-## Where the first feature goes
+## Where a feature goes
 
 Keep one application. Add folders as the feature needs them.
 
@@ -101,4 +101,4 @@ Try [the Postman examples](local-api.md#review-v2-responses) with the isolated h
 
 ## V2 OpenAPI
 
-[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes session operations, their credential requirements and Problem Details. The production host exposes no documentation routes.
+[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes session and [member operations](decisions/0010-v2-roster.md), their credential requirements and Problem Details. A successful photo response is binary JPEG. The production host exposes no documentation routes.

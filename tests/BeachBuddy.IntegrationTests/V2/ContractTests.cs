@@ -32,6 +32,8 @@ public class ContractTests
     }
 
     [Theory]
+    [InlineData("jpeg", "binary JPEG")]
+    [InlineData("caller", "does not match its schema")]
     [InlineData("proof", "require bearer access")]
     [InlineData("schema", "Expected a schema")]
     [InlineData("example", "does not match its schema")]
@@ -45,6 +47,14 @@ public class ContractTests
         var media = response["content"]!["application/problem+json"]!;
         switch (change)
         {
+            case "jpeg":
+                document["paths"]!["/api/v2/members/{id}/photo"]!["get"]!["responses"]!["200"]!["content"]!
+                    ["image/jpeg"]!["schema"]!["format"] = "text";
+                break;
+            case "caller":
+                document["paths"]!["/api/v2/me"]!["get"]!["responses"]!["200"]!["content"]!["application/json"]!
+                    ["examples"]!["shared"]!["value"]!["mode"] = "invalid";
+                break;
             case "proof": document["paths"]!["/api/v2/sessions/current"]!["delete"]!.AsObject().Remove("security"); break;
             case "schema": media.AsObject().Remove("schema"); break;
             case "example": media["example"]!["correlationId"] = "invalid"; break;

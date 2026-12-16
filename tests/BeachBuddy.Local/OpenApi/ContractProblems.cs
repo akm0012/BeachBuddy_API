@@ -38,6 +38,7 @@ internal static class ContractProblems
             ("InvalidRequest", 400, "Bad Request", "invalidRequest"),
             ("Unauthorized", 401, "Unauthorized", "authenticationRequired"),
             ("Forbidden", 403, "Forbidden", "forbidden"),
+            ("NotFound", 404, "Not Found", "notFound"),
             ("Unavailable", 503, "Service Unavailable", "serviceUnavailable")
         })
         {
@@ -85,10 +86,10 @@ internal static class ContractProblems
             foreach (var path in document.Paths!.Values)
                 foreach (var operation in path.Operations!.Values)
                 {
-                    if (status == 400)
+                    if (status is 400 or 404)
                     {
-                        if (operation.OperationId == "startPersonalSession")
-                            operation.Responses!["400"] = new OpenApiResponseReference(name, document);
+                        if (operation.Responses!.ContainsKey(status.ToString()))
+                            operation.Responses[status.ToString()] = new OpenApiResponseReference(name, document);
                         continue;
                     }
                     operation.Responses!.TryAdd(status.ToString(), new OpenApiResponseReference(name, document));

@@ -55,7 +55,17 @@ internal static class ContractChecks
                 if (!statuses.Any(s => s.Key.StartsWith('2')) || !statuses.ContainsKey("401") || !statuses.ContainsKey("403") || !statuses.ContainsKey("503"))
                     throw new InvalidDataException($"{route} needs success and access responses.");
                 foreach (var (status, response) in statuses)
-                    CheckResponse(status, Resolve(response, components, "responses"), definitions);
+                {
+                    var resolved = Resolve(response, components, "responses");
+                    if (route == "GET /api/v2/members/{id}/photo" && status == "200")
+                    {
+                        var content = resolved?["content"]?.AsObject();
+                        if (content?.Count != 1 || content["image/jpeg"]?["schema"]?["format"]?.ToString() != "binary")
+                            throw new InvalidDataException("A member photo must be a binary JPEG.");
+                        continue;
+                    }
+                    CheckResponse(status, resolved, definitions);
+                }
             }
         }
         if (!documented.Order(StringComparer.Ordinal).SequenceEqual(routes.Order(StringComparer.Ordinal)))
@@ -118,6 +128,12 @@ internal static class ContractChecks
     private static JsonNode CheckMedia(JsonNode? content, string type, string definitions)
     {
         var media = content?[type] ?? throw new InvalidDataException($"Expected {type} content.");
+        if (media["examples"] is JsonObject { Count: > 0 } examples)
+        {
+            foreach (var (_, example) in examples)
+                CheckExample(media["schema"], example?["value"], definitions);
+            return examples.First().Value!["value"]!;
+        }
         return CheckExample(media["schema"], media["example"], definitions);
     }
 

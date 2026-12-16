@@ -11,6 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Update="Fixtures/test-avatar.jpeg" CopyToOutputDirectory="PreserveNewest" TargetPath="MyStaticFiles/images/test-avatar.jpeg" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
