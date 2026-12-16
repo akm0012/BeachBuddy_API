@@ -32,7 +32,7 @@ internal sealed class IsolatedApi(TimeProvider? clock = null)
     public IHost Build(DbContextOptions<BeachBuddyContext> options, bool withV2Probe,
         Action<IWebHostBuilder> configureServer, Action<IApplicationBuilder>? beforeStartup = null)
     {
-        // Startup.Configure uses this static file root. Keep it empty in the test output.
+        // Startup.Configure uses this static file root. Only the synthetic JPEG is copied into the test output.
         Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "MyStaticFiles"));
         // Set up the web environment before AddControllers discovers the API assembly.
         return new HostBuilder()
@@ -95,7 +95,7 @@ internal sealed class IsolatedApi(TimeProvider? clock = null)
             var member = Members[index];
             member.FirstName = $"Member {7 - (int)member.SkinType}";
             member.PhoneNumber = SyntheticPhoneVerifier.Number(index + 1);
-            member.PhotoUrl = "/synthetic/avatar.png";
+            member.PhotoUrl = index == 0 ? "StaticFiles/images/test-avatar.jpeg" : "/synthetic/avatar.png";
         }
         db.Users.AddRange(Members);
         await db.SaveChangesAsync();

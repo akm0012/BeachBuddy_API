@@ -18,6 +18,7 @@
 | 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale readings. |
 | 09a | [Andrew chose Firebase phone sign-in in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687510244) and accepts occasional SMS charges. Keep members signed in until sign-out or administrative revocation. | Support [multiple devices, an owner revocation command and manual number changes](personal-sessions.md). Schedule billing and provider setup separately. |
 | 09c | Any roster member can set up a [shared tablet session](decisions/0008-v2-beach-list.md#shared-tablet-sessions). The Android dashboard automatically requests limited shared access and the iPhone requests personal access. Each session can be revoked independently. | [Switching modes in Settings](https://github.com/akm0012/BeachBuddy_API/issues/87) is deferred until after launch. |
+| 09d | [Member names and photos](decisions/0010-v2-roster.md) use first names, protected photos and a first-initial fallback on both clients. | Verify photo availability before rollout. Measure dashboard startup calls when migrating Room. |
 | 15 | [0005 · Partial dashboard responses](decisions/0005-partial-dashboard.md) keeps available data and returns HTTP 200 with explicit nulls for missing or timed-out provider values. | Define the compatible schema, rollout and bounded client retry policy. |
 
 ## Accepted documentation decision

@@ -22,8 +22,8 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /me` | Authenticated identity, membership, capabilities and display mode. No phone lookup or SMS code in ordinary API calls. |
-| `GET /members` and `GET /members/{id}/photo` | Minimal authorized roster and images. Use stable roster IDs and names. Keep phone numbers and device addresses private. For the dashboard, expose only the profile inputs or computed estimates needed for the existing skin-type calculation. |
+| `GET /me` | Implemented. [Current member](decisions/0010-v2-roster.md) with first name, photo link, mode and capabilities. |
+| `GET /members` and `GET /members/{id}/photo` | Implemented. [Roster and protected photos](decisions/0010-v2-roster.md#mobile-contract). Plan score summaries and personalized UV inputs with the [dashboard](decisions/0010-v2-roster.md#startup-and-room). |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
 | `GET /requests?view=board` | Open requests plus [Completed Today](decisions/0008-v2-beach-list.md#completed-today-and-retention), revision, zone and day bounds. Stable ordering by time then ID. Invalidate yesterday’s representation at Eastern midnight even without a write. 200 or 304. Retain older records outside this view. |

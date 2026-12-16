@@ -57,6 +57,7 @@ internal static class V2Contract
         };
         document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("bearer", document)] = [] }];
         SessionContract.AddTo(document);
+        MemberContract.AddTo(document);
         ContractProblems.AddTo(document);
         var json = (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1)).ReplaceLineEndings("\n");
         ContractChecks.Validate(json, Routes(((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()));
