@@ -23,7 +23,7 @@ public class SessionSchemaTests(TestDatabase database)
     }
 
     [Fact]
-    public async Task AddPersonalSessions_OnPriorSchema_PreservesMembersAndEnforcesUniqueSignIns()
+    public async Task SessionMigrations_PreservePersonalAccessAndEnforceUniqueSignIns()
     {
         var cancellation = TestContext.Current.CancellationToken;
         var (options, memory) = await database.FreshDatabaseAsync();
@@ -42,17 +42,42 @@ public class SessionSchemaTests(TestDatabase database)
             await db.Database.ExecuteSqlRawAsync(command.CommandText, cancellation);
 
         var member = members[0].Id;
-        var link = new MemberIdentity { MemberId = member, SubjectHash = "synthetic" };
-        db.MemberIdentities.Add(link);
-        db.MemberSessions.Add(new MemberSession { MemberId = member, ProofHash = "synthetic", AuthenticatedAt = 1 });
-        await db.SaveChangesAsync(cancellation);
-        db.ChangeTracker.Clear();
+        // Insert a pre-upgrade phone session using the original columns.
+        var id = Guid.NewGuid();
+        var now = new ManualClock().Now;
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO MemberIdentities (MemberId, SubjectHash) VALUES ({member}, 'synthetic')", cancellation);
+        await db.Database.ExecuteSqlAsync(
+            $"INSERT INTO MemberSessions (Id, MemberId, AuthenticatedAt, ProofHash, StartedAt) VALUES ({id}, {member}, 1, 'synthetic', {now})",
+            cancellation);
+
+        var mode = new AddSharedSessionMode { ActiveProvider = db.Database.ProviderName! };
+        var sql = db.GetService<IMigrationsSqlGenerator>();
+        foreach (var command in sql.Generate(mode.UpOperations))
+            await db.Database.ExecuteSqlRawAsync(command.CommandText, cancellation);
+        var phone = await db.MemberSessions.SingleAsync(cancellation);
+        phone.Mode.ShouldBe(SessionMode.Personal);
+        phone.Id.ShouldBe(id);
+        phone.RevokedAt.ShouldBeNull();
         (await db.Users.CountAsync(cancellation)).ShouldBe(6);
-        (await db.MemberSessions.SingleAsync(cancellation)).MemberId.ShouldBe(member);
+        phone.MemberId.ShouldBe(member);
         db.MemberSessions.Add(new MemberSession { MemberId = member, ProofHash = "different", AuthenticatedAt = 1 });
         await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellation));
         db.ChangeTracker.Clear();
-        db.MemberIdentities.Add(new MemberIdentity { MemberId = members[1].Id, SubjectHash = link.SubjectHash });
+        db.MemberIdentities.Add(new MemberIdentity { MemberId = members[1].Id, SubjectHash = "synthetic" });
         await Should.ThrowAsync<DbUpdateException>(() => db.SaveChangesAsync(cancellation));
+        db.ChangeTracker.Clear();
+
+        var tablet = new MemberSession { MemberId = member, IsShared = true, ProofHash = "tablet", AuthenticatedAt = 2, StartedAt = now };
+        db.MemberSessions.Add(tablet);
+        await db.SaveChangesAsync(cancellation);
+        db.ChangeTracker.Clear();
+        (await db.MemberSessions.SingleAsync(s => s.Id == tablet.Id, cancellation)).Mode.ShouldBe(SessionMode.Shared);
+
+        // SQL Server is the deployment target. Older binaries must never accept tablet proofs as personal.
+        if (!db.Database.IsSqlServer()) return;
+        foreach (var command in sql.Generate(mode.DownOperations))
+            await db.Database.ExecuteSqlRawAsync(command.CommandText, cancellation);
+        (await db.MemberSessions.Where(s => s.RevokedAt == null).Select(s => s.Id).SingleAsync(cancellation)).ShouldBe(id);
     }
 }

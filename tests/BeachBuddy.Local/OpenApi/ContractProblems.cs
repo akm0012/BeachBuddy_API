@@ -35,6 +35,7 @@ internal static class ContractProblems
         components.Responses ??= new Dictionary<string, IOpenApiResponse>();
         foreach (var (name, status, title, code) in new[]
         {
+            ("InvalidRequest", 400, "Bad Request", "invalidRequest"),
             ("Unauthorized", 401, "Unauthorized", "authenticationRequired"),
             ("Forbidden", 403, "Forbidden", "forbidden"),
             ("Unavailable", 503, "Service Unavailable", "serviceUnavailable")
@@ -83,7 +84,15 @@ internal static class ContractProblems
             components.Responses.Add(name, response);
             foreach (var path in document.Paths!.Values)
                 foreach (var operation in path.Operations!.Values)
+                {
+                    if (status == 400)
+                    {
+                        if (operation.OperationId == "startPersonalSession")
+                            operation.Responses!["400"] = new OpenApiResponseReference(name, document);
+                        continue;
+                    }
                     operation.Responses!.TryAdd(status.ToString(), new OpenApiResponseReference(name, document));
+                }
         }
     }
 }

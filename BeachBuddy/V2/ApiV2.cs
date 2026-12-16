@@ -16,7 +16,7 @@ internal static class ApiV2
     {
         protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, Access requirement, HttpContext http)
         {
-            if (http.Features.Get<PersonalAccess>() != null) context.Succeed(requirement);
+            if (http.Features.Get<SessionAccess>() != null) context.Succeed(requirement);
             return Task.CompletedTask;
         }
     }
@@ -25,9 +25,12 @@ internal static class ApiV2
     {
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPhoneVerifier, FirebasePhoneVerifier>();
-        services.AddScoped<PersonalSessions>();
-        services.AddAuthorization(options => options.AddPolicy(Policy, policy =>
-            policy.RequireAuthenticatedUser().AddRequirements(new Access())));
+        services.AddScoped<RosterSessions>();
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(Policy, policy => policy.RequireAuthenticatedUser().AddRequirements(new Access()));
+            SessionCapabilities.Register(options);
+        });
     }
 
     // Covers policy failures and routing errors that never reach MVC.
@@ -38,7 +41,7 @@ internal static class ApiV2
         {
             if (context.Request.Headers.ContainsKey("Authorization"))
             {
-                var sessions = context.RequestServices.GetRequiredService<PersonalSessions>();
+                var sessions = context.RequestServices.GetRequiredService<RosterSessions>();
                 var status = await sessions.AuthenticateAsync(context);
                 if (status != StatusCodes.Status200OK)
                 {

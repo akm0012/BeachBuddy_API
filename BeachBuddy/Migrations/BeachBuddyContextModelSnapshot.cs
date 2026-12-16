@@ -262,6 +262,7 @@ namespace BeachBuddy.Migrations
                 {
                     b.Property<Guid>("Id").ValueGeneratedOnAdd().HasColumnType("uniqueidentifier");
                     b.Property<Guid>("MemberId").HasColumnType("uniqueidentifier");
+                    b.Property<bool>("IsShared").HasColumnType("bit");
                     b.Property<long>("AuthenticatedAt").HasColumnType("bigint");
                     b.Property<string>("ProofHash").IsRequired().HasMaxLength(64).HasColumnType("nvarchar(64)");
                     b.Property<DateTimeOffset?>("RevokedAt").HasColumnType("datetimeoffset");

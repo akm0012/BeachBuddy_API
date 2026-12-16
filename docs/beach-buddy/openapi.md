@@ -6,7 +6,7 @@
 
 Run `./run-local.sh` and open [Scalar](http://localhost:30092/docs) in a browser. The page, scripts and [OpenAPI 3.1 JSON](http://localhost:30092/openapi/v2.json) come from the loopback server. No login or token is needed to read them. Restart after changing code.
 
-Look for three [personal session operations](personal-sessions.md). Sign-in takes a bearer token. Checking or ending a session requires both the bearer token and `X-Beach-Session`. Inspect the typed success examples and shared `V2Problem` responses for 401, 403 and 503. [Try them locally](local-api.md#try-two-phones). The local probes, legacy controllers, management operations and documentation routes stay out of the mobile contract.
+Look for three [session operations](personal-sessions.md). Sign-in takes a bearer token and an optional `mode` query parameter. The default is `personal`. The examples show `shared` and five Beach List capabilities. An invalid mode returns 400. Checking or ending a session requires both the bearer token and `X-Beach-Session`. Inspect the typed success examples and shared `V2Problem` responses for 401, 403 and 503. Try [two phones](local-api.md#try-two-phones) or [a phone and tablet](local-api.md#try-a-shared-tablet) locally. The local probes, legacy controllers, management operations and documentation routes stay out of the mobile contract.
 
 In Andrew’s **Beach Buddy API v2** Postman collection, send **OpenAPI · V2 contract**. For the [repository collection](local-api.md#send-the-first-request), select **Beach Buddy • Local only** and open **Documentation**. Expect 200, the JSON above and three passing tests. The request is read-only and needs no reset.
 

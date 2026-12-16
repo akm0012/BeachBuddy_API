@@ -1653,7 +1653,9 @@
                   "pm.test(\"Approved member and private installation proof\", () => {",
                   "    const grant = pm.response.json();",
                   "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
-                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt');",
+                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt', 'mode', 'capabilities');",
+                  "    pm.expect(grant.mode).to.equal('personal');",
+                  "    pm.expect(grant.capabilities).to.include('account.settings');",
                   "    const member = pm.variables.get('bbLocalMember') || '1';",
                   "    pm.expect(grant.memberId).to.equal('10000000-0000-0000-0000-00000000000' + member);",
                   "    pm.expect(grant.sessionProof.length).to.equal(43);",
@@ -1698,7 +1700,9 @@
                   "",
                   "pm.test(\"Same session after silent renewal, no proof in response\", () => {",
                   "    const session = pm.response.json();",
-                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt');",
+                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt', 'mode', 'capabilities');",
+                  "    pm.expect(session.mode).to.equal('personal');",
+                  "    pm.expect(session.capabilities).to.include('account.settings');",
                   "    pm.expect(session.sessionId).to.equal(pm.collectionVariables.get('bb59AId'));",
                   "});"
                 ]
@@ -1747,7 +1751,9 @@
                   "pm.test(\"Approved member and private installation proof\", () => {",
                   "    const grant = pm.response.json();",
                   "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
-                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt');",
+                  "    pm.expect(grant).to.have.all.keys('memberId', 'sessionId', 'sessionProof', 'startedAt', 'mode', 'capabilities');",
+                  "    pm.expect(grant.mode).to.equal('personal');",
+                  "    pm.expect(grant.capabilities).to.include('account.settings');",
                   "    const member = pm.variables.get('bbLocalMember') || '1';",
                   "    pm.expect(grant.memberId).to.equal('10000000-0000-0000-0000-00000000000' + member);",
                   "    pm.expect(grant.sessionProof.length).to.equal(43);",
@@ -1906,7 +1912,9 @@
                   "",
                   "pm.test(\"Same session after silent renewal, no proof in response\", () => {",
                   "    const session = pm.response.json();",
-                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt');",
+                  "    pm.expect(session).to.have.all.keys('memberId', 'sessionId', 'startedAt', 'mode', 'capabilities');",
+                  "    pm.expect(session.mode).to.equal('personal');",
+                  "    pm.expect(session.capabilities).to.include('account.settings');",
                   "    pm.expect(session.sessionId).to.equal(pm.collectionVariables.get('bb59BId'));",
                   "});"
                 ]
@@ -2060,6 +2068,557 @@
                   "    pm.expect(pm.response.json()).not.to.have.property(\"sessionProof\");",
                   "});",
                   "pm.test('Retry later', () => pm.expect(pm.response.headers.get('Retry-After')).to.equal('30'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Shared tablet",
+      "description": "Use the isolated localhost host. Run 01–12 in order with the same synthetic member on both devices. Permission checks use the local smoke probe and never write to the Beach List.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const url = pm.variables.replaceIn(pm.request.url.toString());",
+              "if (!url.startsWith('http://localhost:30092/api/v2/')) {",
+              "    pm.execution.skipRequest();",
+              "    throw new Error('Only local V2 requests are allowed.');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 · Sign in on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb60PhoneLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=personal"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const member = pm.variables.get('bbLocalMember') || '1';",
+                  "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
+                  "pm.collectionVariables.set('bb60PhoneLogin', member + '-' + (Math.floor(Date.now() / 1000) - 55));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('bb60Events', pm.response.headers.get('X-Local-Event-Count'));",
+                  "pm.test('HTTP 200 and no new notification', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('personal session with its own proof', () => {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.mode).to.equal('personal');",
+                  "    pm.expect(s.sessionProof.length).to.equal(43);",
+                  "    pm.expect(s.memberId).to.equal('10000000-0000-0000-0000-00000000000' + (pm.variables.get('bbLocalMember') || '1'));",
+                  "    pm.collectionVariables.set('bb60PhoneProof', s.sessionProof);",
+                  "    pm.collectionVariables.set('bb60PhoneId', s.sessionId);",
+                  "    pm.expect(s.capabilities).to.include('account.settings');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Sign in on the tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb60TabletLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=shared"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const member = pm.variables.get('bbLocalMember') || '1';",
+                  "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
+                  "pm.collectionVariables.set('bb60TabletLogin', member + '-' + (Math.floor(Date.now() / 1000) - 220));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 and no new notification', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('shared session with its own proof', () => {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.mode).to.equal('shared');",
+                  "    pm.expect(s.sessionProof.length).to.equal(43);",
+                  "    pm.expect(s.memberId).to.equal('10000000-0000-0000-0000-00000000000' + (pm.variables.get('bbLocalMember') || '1'));",
+                  "    pm.collectionVariables.set('bb60TabletProof', s.sessionProof);",
+                  "    pm.collectionVariables.set('bb60TabletId', s.sessionId);",
+                  "    pm.expect(s.sessionId).not.to.equal(pm.collectionVariables.get('bb60PhoneId'));",
+                  "    pm.expect(s.capabilities).to.have.members(['beachList.read', 'beachList.create', 'beachList.edit', 'beachList.delete', 'beachList.complete']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Renew the tablet session",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 and no new notification', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Same shared session, proof stays private', () => {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.mode).to.equal('shared');",
+                  "    pm.expect(s.sessionId).to.equal(pm.collectionVariables.get('bb60TabletId'));",
+                  "    pm.expect(s).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 · Tablet can read the list",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke?capability=beachList.read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 and no new notification', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 · Tablet can check off items",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke?capability=beachList.complete"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 and no new notification', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 · Private settings denied on tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/smoke?capability=account.settings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403 and no new notification', () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Problem Details · forbidden', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(403);",
+                  "    pm.expect(problem.code).to.equal('forbidden');",
+                  "    pm.expect(problem).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 · Replaying sign-in cannot unlock personal mode",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb60TabletLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=personal"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 and no new notification', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Problem Details · authenticationRequired', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(401);",
+                  "    pm.expect(problem.code).to.equal('authenticationRequired');",
+                  "    pm.expect(problem).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 · Sign out the tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 and no new notification', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 · Signed-out tablet is denied",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60TabletProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 and no new notification', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Problem Details · authenticationRequired', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(401);",
+                  "    pm.expect(problem.code).to.equal('authenticationRequired');",
+                  "    pm.expect(problem).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 · Phone still works",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60PhoneProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 and no new notification', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Same personal session, proof stays private', () => {",
+                  "    const s = pm.response.json();",
+                  "    pm.expect(s.mode).to.equal('personal');",
+                  "    pm.expect(s.sessionId).to.equal(pm.collectionVariables.get('bb60PhoneId'));",
+                  "    pm.expect(s).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 · Reject unknown mode",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb60PhoneLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=invalid"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 and no new notification', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Problem Details · invalidRequest', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(400);",
+                  "    pm.expect(problem.code).to.equal('invalidRequest');",
+                  "    pm.expect(problem).not.to.have.property('sessionProof');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12 · Sign out the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer renewed-{{bb60PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb60PhoneProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions/current"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 204 and no new notification', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.headers.get('X-Local-Event-Count')).to.equal(pm.collectionVariables.get('bb60Events'));",
+                  "});",
+                  "pm.test('Empty response', () => pm.expect(pm.response.text()).to.equal(''));",
+                  "for (const device of ['Phone', 'Tablet']) {",
+                  "    for (const key of ['Login', 'Proof', 'Id']) pm.collectionVariables.unset('bb60' + device + key);",
+                  "}",
+                  "pm.collectionVariables.unset('bb60Events');"
                 ]
               }
             }

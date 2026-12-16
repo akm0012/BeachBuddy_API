@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using BeachBuddy.V2;
+using BeachBuddy.V2.Sessions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +11,16 @@ namespace BeachBuddy.Local;
 public sealed class SmokeController : ApiV2Controller
 {
     [HttpGet("smoke")]
-    public IActionResult Get() => Ok(new { version = 2 });
+    public async Task<IActionResult> Get(string? capability = null)
+    {
+        if (capability == null) return Ok(new { version = 2 });
+
+        // Exercise a real named policy without adding business endpoints or writing any data.
+        if (!SessionCapabilities.For(SessionMode.Personal).Contains(capability)) return BadRequest();
+        var authorization = HttpContext.RequestServices.GetRequiredService<IAuthorizationService>();
+        var result = await authorization.AuthorizeAsync(User, HttpContext, capability);
+        return result.Succeeded ? NoContent() : StatusCode(403);
+    }
 
     [HttpGet("smoke/response")]
     public IActionResult ResponseExample(string? scenario = null)

@@ -18,7 +18,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | Where are the mobile contract and interactive docs? | [OpenAPI, Scalar and CI downloads](openapi.md) |
 | What changed in .NET 10 and how do we review endpoints? | [.NET 10 upgrade record](dotnet-10-plan.md) and [Postman review workflow](decisions/0009-upgrade-and-local-review.md) |
 | Where should V2 endpoints go and how are they protected? | [API V2 foundation](api-v2-foundation.md) |
-| How do I sign in, renew or revoke one phone? | [Personal V2 sessions](personal-sessions.md) |
+| How do I sign in, renew or revoke one phone or tablet? | [Personal and shared V2 sessions](personal-sessions.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
 | What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |
 | What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |

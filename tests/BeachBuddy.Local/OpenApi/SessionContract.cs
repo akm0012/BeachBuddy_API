@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using BeachBuddy.V2.Sessions;
 using Microsoft.OpenApi;
@@ -11,7 +12,7 @@ internal static class SessionContract
         var schemes = document.Components!.SecuritySchemes!;
         schemes["sessionProof"] = new OpenApiSecurityScheme
         {
-            Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Header, Name = PersonalSessions.Header,
+            Type = SecuritySchemeType.ApiKey, In = ParameterLocation.Header, Name = RosterSessions.Header,
             Description = "The private sessionProof issued at sign-in. Keep it on this installation."
         };
         foreach (var path in document.Paths!.Values)
@@ -28,15 +29,31 @@ internal static class SessionContract
             switch (operation.OperationId)
             {
                 case "startPersonalSession":
-                    operation.Summary = "Sign in on this device";
+                    operation.Summary = "Sign in on a phone or shared tablet";
+                    operation.Parameters =
+                    [
+                        new OpenApiParameter
+                        {
+                            Name = "mode", In = ParameterLocation.Query,
+                            Description = "Choose shared for the Android dashboard. Omit for a personal phone. " +
+                                "Each sign-in fixes the mode for that session.",
+                            Schema = new OpenApiSchema
+                            {
+                                Type = JsonSchemaType.String, Default = "personal",
+                                Enum = [JsonValue.Create("personal"), JsonValue.Create("shared")]
+                            },
+                            Example = "shared"
+                        }
+                    ];
                     operation.Description = "Supply a Firebase ID token from phone verification within five minutes. " +
-                        "Use each sign-in once. Save the returned sessionProof securely. No member ID or request body.";
+                        "Use each sign-in once. Save the returned sessionProof securely. No member ID or request body. " +
+                        "The example shows a shared session. Personal sessions also have alerts.personal, account.settings and devices.manageOwn.";
                     SetExample(operation, true);
                     break;
                 case "getPersonalSession":
                     operation.Summary = "Check the current session";
                     operation.Description = "Send the current Firebase ID token and this installation’s proof. " +
-                        "Silent token renewal preserves the session.";
+                        "Silent token renewal preserves the original mode and permissions. Only sign-in returns the proof.";
                     SetExample(operation, false);
                     break;
                 case "endPersonalSession":
@@ -58,6 +75,8 @@ internal static class SessionContract
             ["startedAt"] = "2026-06-01T12:00:00Z"
         };
         if (grant) example["sessionProof"] = "synthetic-example-only";
+        example["mode"] = "shared";
+        example["capabilities"] = JsonSerializer.SerializeToNode(SessionCapabilities.For(SessionMode.Shared));
         media.Example = example;
         // MVC also advertises text/json and text/plain. V2 only writes JSON.
         foreach (var type in response.Content.Keys.Where(t => t != "application/json").ToArray())

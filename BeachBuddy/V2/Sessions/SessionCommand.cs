@@ -19,12 +19,12 @@ internal static class SessionCommand
         if (args[1] == "list")
         {
             var active = await db.MemberSessions.AsNoTracking().Where(s => s.MemberId == id && s.RevokedAt == null)
-                .Select(s => new { s.Id, s.StartedAt }).ToListAsync();
+                .Select(s => new { s.Id, s.StartedAt, s.IsShared }).ToListAsync();
             foreach (var session in active.OrderBy(s => s.StartedAt))
-                await output.WriteLineAsync($"{session.Id:D}  {session.StartedAt.UtcDateTime:O}");
+                await output.WriteLineAsync($"{session.Id:D}  {session.StartedAt.UtcDateTime:O}  {(session.IsShared ? "shared" : "personal")}");
             return 0;
         }
-        return await PersonalSessions.RevokeAsync(db, id, clock.GetUtcNow(), CancellationToken.None) == 1 ? 0 : 1;
+        return await RosterSessions.RevokeAsync(db, id, clock.GetUtcNow(), CancellationToken.None) == 1 ? 0 : 1;
     }
 
     internal static int Execute(string[] args)
