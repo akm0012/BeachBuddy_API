@@ -30,7 +30,20 @@ In **Beach Buddy API v2 → Authentication**, choose **Run folder**, keep reques
 
 Expect **11 requests and 23 passing assertions**. Scripts manage the two synthetic sessions. Allow a few seconds between runs to avoid reusing a sign-in timestamp. Restart the server to clear the database.
 
-In Scalar, enter `local-1` as the bearer value and send `POST /api/v2/sessions` without a session proof. Copy the returned `sessionProof` into the session proof authorization field. Use both credentials to check and end the session at `/api/v2/sessions/current`. The fixed alias represents one verification per server start. Restart to repeat. These synthetic tokens work only with the isolated [phone verifier](../../tests/BeachBuddy.Local/SyntheticPhoneVerifier.cs). See [personal sessions](personal-sessions.md) for client behavior and recovery.
+In Scalar, enter `local-1` as the bearer value and send `POST /api/v2/sessions` with `mode` set to `personal` and no session proof. Copy the returned `sessionProof` into the session proof authorization field. Use both credentials to check and end the session at `/api/v2/sessions/current`. The fixed alias represents one verification per server start. Restart to repeat. These synthetic tokens work only with the isolated [phone verifier](../../tests/BeachBuddy.Local/SyntheticPhoneVerifier.cs). See [personal and shared sessions](personal-sessions.md) for client behavior and recovery.
+
+## Try a shared tablet
+
+In **Beach Buddy API v2 → Shared tablet**, choose **Run folder** with **No environment** and run 01–12 in order for one iteration. The repository collection uses **Beach Buddy • Local only**. Expect **12 requests and 24 passing assertions**, including the deliberate denials. The scripts simulate separate verifications for the same member.
+
+| Steps | What to check |
+|---|---|
+| 01–03 | The phone signs in as `personal`. The tablet signs in as `shared` and renews. All three return 200. Compare the same member ID, different session IDs and five tablet capabilities. |
+| 04–06 | Reading and completing pass the permission check with 204. Private settings return 403 `forbidden`. These checks use the local smoke probe and leave the list untouched. |
+| 07–10 | Reusing the tablet verification for personal access returns 401. Signing out the tablet returns 204. It now gets 401 while the phone still gets 200. |
+| 11–12 | An unknown mode gives 400 `invalidRequest`. Signing out the phone returns 204. |
+
+Allow a few seconds between runs. Restart the local host for a clean database. In [Scalar](http://localhost:30092/docs), use `local-2` as a fresh bearer value with `mode` set to `shared` and no proof at sign-in. Check the returned permissions, then supply that proof and bearer together to check or end the session. Each fixed alias is single-use for sign-in per server start.
 
 ## Review V2 responses
 
@@ -64,7 +77,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **34 requests and 95 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **46 requests and 119 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
@@ -72,6 +85,7 @@ On a fresh start, choose **Run collection** with all folders in the saved order 
 | V2 | `GET /api/v2/smoke` without a caller or with legacy access alone returns 401, a Bearer challenge and Problem Details. `X-Local-Caller` set to `denied` gives 403. The default `caller` value `member` gives 200 and `{"version":2}`. |
 | Documentation | The OpenAPI contract describes only mobile V2 operations, their credentials and the shared error format. |
 | Authentication | Two independent phone sessions and three expected error cases. |
+| Shared tablet | Independent phone and tablet sessions, permission checks and revocation. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 

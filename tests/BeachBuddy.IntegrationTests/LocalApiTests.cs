@@ -156,6 +156,46 @@ public class LocalApiTests
         api.UnexpectedCalls.ShouldBe(0);
     }
 
+    [Fact]
+    public async Task SharedTablet_OpenApiExamplesMatchTheLoopbackSessionAndErrors()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        var start = doc["paths"]!["/api/v2/sessions"]!["post"]!;
+        var current = doc["paths"]!["/api/v2/sessions/current"]!["get"]!;
+        var mode = start["parameters"]!.AsArray().Single()!;
+        mode["name"]!.ToString().ShouldBe("mode");
+        mode["in"]!.ToString().ShouldBe("query");
+        mode["schema"]!["default"]!.ToString().ShouldBe("personal");
+        mode["schema"]!["enum"]!.AsArray().Select(n => n!.ToString()).ShouldBe(["personal", "shared"]);
+        mode["example"]!.ToString().ShouldBe("shared");
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", "local-1");
+        using var invalid = await client.PostAsync("/api/v2/sessions?mode=invalid", null, Cancellation);
+        await invalid.CheckProblem(BadRequest, "invalidRequest");
+        start["responses"]!["400"]!["$ref"]!.ToString().ShouldBe("#/components/responses/InvalidRequest");
+
+        using var response = await client.PostAsync("/api/v2/sessions?mode=shared", null, Cancellation);
+        response.StatusCode.ShouldBe(OK);
+        var grant = (await response.Content.ReadFromJsonAsync<JsonObject>(Cancellation))!;
+        client.DefaultRequestHeaders.Add("X-Beach-Session", grant["sessionProof"]!.ToString());
+        var session = (await client.GetFromJsonAsync<JsonObject>("/api/v2/sessions/current", Cancellation))!;
+        foreach (var (operation, actual) in new[] { (start, grant), (current, session) })
+        {
+            var media = operation["responses"]!["200"]!["content"]!["application/json"]!;
+            var expected = media["example"]!;
+            actual["mode"]!.ToString().ShouldBe("shared");
+            JsonNode.DeepEquals(actual["mode"], expected["mode"]).ShouldBeTrue();
+            JsonNode.DeepEquals(actual["capabilities"], expected["capabilities"]).ShouldBeTrue();
+            ContractChecks.CheckExample(media["schema"], actual, doc["components"]!["schemas"]!.ToJsonString());
+        }
+        session.ContainsKey("sessionProof").ShouldBeFalse();
+        using var denied = await client.GetAsync("/api/v2/smoke?capability=account.settings", Cancellation);
+        await denied.CheckProblem(Forbidden, "forbidden");
+        denied.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
+    }
+
     private static HttpClient Connect(LocalApi api)
     {
         api.Address.IsLoopback.ShouldBeTrue();

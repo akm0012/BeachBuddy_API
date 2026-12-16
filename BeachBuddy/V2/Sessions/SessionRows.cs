@@ -26,6 +26,8 @@ internal sealed class MemberSession
     [ForeignKey(nameof(Identity))]
     public Guid MemberId { get; set; }
     public MemberIdentity Identity { get; set; }
+    public bool IsShared { get; init; }
+    [NotMapped] public SessionMode Mode => IsShared ? SessionMode.Shared : SessionMode.Personal;
     public long AuthenticatedAt { get; set; }
     [Required, MaxLength(64)]
     public string ProofHash { get; set; }

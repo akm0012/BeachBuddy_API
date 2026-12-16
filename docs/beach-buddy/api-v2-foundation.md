@@ -4,7 +4,7 @@
 
 ## Route boundary
 
-The existing .NET application reserves the path segment `/api/v2`. [Personal sessions](personal-sessions.md) are the first V2 actions. Mobile rollout and provider setup remain separate. MVC and policy authorization come from the ASP.NET Core shared framework, now on [.NET 10](dotnet-10-plan.md).
+The existing .NET application reserves the path segment `/api/v2`. [Personal and shared sessions](personal-sessions.md) are the first V2 actions. Mobile rollout and provider setup remain separate. MVC and policy authorization come from the ASP.NET Core shared framework, now on [.NET 10](dotnet-10-plan.md).
 
 [Startup](../../BeachBuddy/Startup.cs) applies the [V2 policy](../../BeachBuddy/V2/ApiV2.cs) before dispatch. It requires an authenticated caller and an explicit grant of V2 access. Verified roster membership grants access to start a session. Other operations require the installation proof as well. The legacy header cannot satisfy the policy. The check covers the whole segment, including unknown V2 paths, so access is checked before a route can return 404. Other paths retain the existing header, static file and webhook behavior.
 
@@ -16,7 +16,7 @@ The following examples use the **isolated hosts only**. Tests inject a synthetic
 | Same | Anonymous or legacy header alone | 401, `WWW-Authenticate: Bearer`, `authenticationRequired` Problem Details |
 | Same | Authenticated without the grant | 403, `forbidden` Problem Details |
 
-[PersonalSessions](../../BeachBuddy/V2/Sessions/PersonalSessions.cs) resolves the caller before authorization. The grant requires a request-scoped record of the verified identity. Keep feature permissions and the tablet’s limited access explicit. The smoke test does not verify Firebase.
+[RosterSessions](../../BeachBuddy/V2/Sessions/RosterSessions.cs) resolves the caller before authorization. The grant requires a request-scoped record of the verified identity. Feature handlers must also check the appropriate [named policy](personal-sessions.md#check-permissions) against the active session. The isolated smoke probe can exercise these policies with a synthetic verifier.
 
 ## Where the first feature goes
 

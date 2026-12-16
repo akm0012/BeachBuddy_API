@@ -14,9 +14,9 @@ using static Microsoft.AspNetCore.Http.StatusCodes;
 
 namespace BeachBuddy.V2.Sessions;
 
-internal sealed record PersonalAccess(Guid MemberId, string SubjectHash, long AuthenticatedAt, MemberSession Session);
+internal sealed record SessionAccess(Guid MemberId, string SubjectHash, long AuthenticatedAt, MemberSession Session);
 
-internal sealed class PersonalSessions(BeachBuddyContext db, IPhoneVerifier verifier, TimeProvider clock)
+internal sealed class RosterSessions(BeachBuddyContext db, IPhoneVerifier verifier, TimeProvider clock)
 {
     internal const string Header = "X-Beach-Session";
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
@@ -67,19 +67,19 @@ internal sealed class PersonalSessions(BeachBuddyContext db, IPhoneVerifier veri
             if (session == null) return Status401Unauthorized;
         }
 
-        context.Features.Set(new PersonalAccess(match.Id, hash, login.AuthenticatedAt, session));
+        context.Features.Set(new SessionAccess(match.Id, hash, login.AuthenticatedAt, session));
         context.User = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, match.Id.ToString("D"))], "Personal"));
+            [new Claim(ClaimTypes.NameIdentifier, match.Id.ToString("D"))], "Roster"));
         return Status200OK;
     }
 
-    public async Task<SessionGrant> StartAsync(PersonalAccess access, CancellationToken cancellation)
+    public async Task<SessionGrant> StartAsync(SessionAccess access, bool shared, CancellationToken cancellation)
     {
         var proof = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var session = new MemberSession
         {
             Id = Guid.NewGuid(), MemberId = access.MemberId, AuthenticatedAt = access.AuthenticatedAt,
-            ProofHash = Hash(proof), StartedAt = clock.GetUtcNow()
+            ProofHash = Hash(proof), StartedAt = clock.GetUtcNow(), IsShared = shared
         };
 
         var identity = await db.MemberIdentities.FindAsync([access.MemberId], cancellation);
@@ -104,7 +104,8 @@ internal sealed class PersonalSessions(BeachBuddyContext db, IPhoneVerifier veri
                 i.MemberId == access.MemberId || i.SubjectHash == access.SubjectHash, cancellation)) return null;
             throw;
         }
-        return new SessionGrant(session.Id, session.MemberId, session.StartedAt, proof);
+        return new SessionGrant(session.Id, session.MemberId, session.StartedAt, proof,
+            session.Mode, SessionCapabilities.For(session.Mode));
     }
 
     public Task EndAsync(Guid id, CancellationToken cancellation) => RevokeAsync(db, id, clock.GetUtcNow(), cancellation);
