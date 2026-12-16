@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 14 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. The V2 route boundary is in place. [Decision 0009](decisions/0009-upgrade-and-local-review.md) puts .NET 10 and local Postman review ahead of the first V2 contracts for Android V3 and SwiftUI. No active clients were reported. Keep the unversioned API for reference and debugging.
+**Current status · 15 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. Personal sessions are in place. The [shared tablet rules](decisions/0008-v2-beach-list.md#shared-tablet-sessions) are agreed and await implementation. [Decision 0009](decisions/0009-upgrade-and-local-review.md) covers .NET 10 and local Postman review. No active clients were reported. Keep the unversioned API for reference and debugging.
 
 **Testing baseline** — All 11 issues in [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) are complete. Keep the [coverage baseline](testing.md#api-coverage-baseline) for comparison and add tests with each V2 feature. Legacy-only bug fixes are outside the critical path. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
@@ -24,7 +24,7 @@
 - **V2 responses** — [JSON and Problem Details](api-v2-foundation.md#v2-response-contract) cover access, validation, routing and application failures. Check them in Postman before merge.
 - **V2 documentation** — [Local Scalar and Postman](openapi.md) read the same OpenAPI 3.1 contract that CI validates and publishes.
 - **Personal sign-in** — [#59 · personal V2 sessions and revocation](https://github.com/akm0012/BeachBuddy_API/issues/59) binds independent phone sessions to the existing roster. [Review sign-in and recovery](personal-sessions.md).
-- **Next** — [#60 · shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60) needs its own scope and revocation.
+- **Next** — [#60 · shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60) will reuse member sign-in and independent revocation. Any approved member can set up a tablet. The Android dashboard requests limited shared access automatically and the iPhone requests personal access.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.
@@ -76,6 +76,8 @@
 - **Exit when** either a zero-cost candidate satisfies the agreed operational checks and a separately approved migration has verified data, delivery and restoration, or the Mac remains in service with a documented reason to defer. A free host that cannot reliably run the agreed workflow fails the evaluation.
 
 ## Later platform work
+
+Track [#87 · Switch modes in Settings](https://github.com/akm0012/BeachBuddy_API/issues/87) after launch. The first release uses the automatic defaults.
 
 Build the full iPhone dashboard and iPad layout when prioritized. Assess Android TV and Apple TV separately, including viewing distance, remote controls and display-specific permissions. Keep reusable snapshots, actions and event handling independent of these layouts from V1 onward.
 
