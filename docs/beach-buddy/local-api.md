@@ -16,7 +16,7 @@ Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/
 
 ## Inspect the OpenAPI document
 
-Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members, plus one read under BeachList. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
 
 ## Try two phones
 
@@ -58,6 +58,19 @@ In **Beach Buddy API v2 → Members**, run the folder once in order with **No en
 
 To see the image manually, send 01, then 04 before signing out. For a clean rerun, restart the isolated host. In [Scalar](http://localhost:30092/docs/#tag/members), use the [two credentials from sign-in](#try-two-phones) to test the three reads. See [member fields and startup guidance](decisions/0010-v2-roster.md).
 
+## Read the Beach List board
+
+Start a fresh isolated host. In **Beach Buddy API v2 → Beach List**, choose **Run folder**, **No environment**, requests **01–09** in order and one iteration. The repository collection uses **Beach Buddy • Local only**. Expect **9 requests and 21 passing assertions**. You can also send the requests individually in order to inspect the responses.
+
+| Requests | Expected behavior |
+|---|---|
+| 01 and 02 | The phone signs in and reads `GET /api/v2/requests?view=board`. Expect 200. Ice and Towels are open, newest first. Beach chair is in Completed Today. The old data has no completing member and no V2 events, so `completedBy` is null and `revision` is 0. |
+| 03 and 04 | Reuse the saved ETag for a bodyless 304, then send a stale tag for a fresh 200. Both responses carry `Cache-Control: private, no-cache`. |
+| 05 and 06 | A shared tablet signs in separately and sees the same board and tag. |
+| 07–09 | An unsupported view returns 400, a missing proof returns 401 even with a matching tag, and a nonmember gets 403. |
+
+The two-towel saved example shows a later V2 sequence. The local host seeds the chair’s completion at startup. Restart after Eastern midnight or before repeating a full run. No board read writes a request or sends a notification. [Mobile cache replacement and day rollover](beach-list-v2.md#refresh-and-local-storage) use the server’s day bounds.
+
 ## Review V2 responses
 
 In Andrew’s **Beach Buddy API v2** collection, open **Responses and errors** and choose **Send**. The desktop requests use localhost and synthetic callers directly. No environment selection is needed. For a fresh checkout, import the files below, select **Beach Buddy • Local only** and use the **V2** folder. Both sets of examples work in any order without changing data or sending notifications.
@@ -90,7 +103,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **58 requests and 143 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **67 requests and 164 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
@@ -100,6 +113,7 @@ On a fresh start, choose **Run collection** with all folders in the saved order 
 | Authentication | Two independent phone sessions and three expected error cases. |
 | Shared tablet | Independent phone and tablet sessions, permission checks and revocation. |
 | Members | Caller, roster, JPEG, missing photo and denied reads on both devices. |
+| Beach List | Phone and tablet board reads, matching and stale tags, invalid view and denied sessions. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -109,7 +123,7 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 
 | Method | Allowed API paths |
 |---|---|
-| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current`, `/api/v2/me`, `/api/v2/members`, `/api/v2/members/{id}/photo` |
+| GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current`, `/api/v2/me`, `/api/v2/members`, `/api/v2/members/{id}/photo`, `/api/v2/requests?view=board` |
 | POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate`, `/api/v2/sessions` |
 | DELETE | `/api/v2/sessions/current` |
 

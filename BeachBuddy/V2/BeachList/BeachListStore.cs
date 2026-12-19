@@ -13,8 +13,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BeachBuddy.V2.BeachList;
 
-internal sealed record BeachListItem(Guid Id, string Name, int Quantity, RosterMember? RequestedBy,
+public sealed record BeachListItem(Guid Id, string Name, int Quantity, RosterMember? RequestedBy,
     DateTimeOffset CreatedAt, DateTimeOffset? CompletedAt, RosterMember? CompletedBy, int Version);
+
+public sealed record BeachListBoard(long Revision, string TimeZone, DateTimeOffset DayStart,
+    DateTimeOffset DayEnd, BeachListItem[] Open, BeachListItem[] CompletedToday);
 
 internal enum ChangeStatus { Success, Invalid, Forbidden, NotFound, Conflict, Stale }
 internal sealed record ChangeResult(ChangeStatus Status, BeachListItem? Item = null);
@@ -23,6 +26,38 @@ internal sealed record ChangeResult(ChangeStatus Status, BeachListItem? Item = n
 internal sealed class BeachListStore(BeachBuddyContext db, TimeProvider clock, MemberPhotos photos)
 {
     private const string Completed = "request.completed";
+    private const string BeachZone = "America/New_York";
+
+    public async Task<BeachListBoard> ReadBoardAsync(CancellationToken cancellation)
+    {
+        // Take the same revision-first lock order as writes. Include the display fields in this snapshot.
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellation);
+        var revision = await db.BeachListEvents.OrderByDescending(e => e.Revision)
+            .Select(e => e.Revision).FirstOrDefaultAsync(cancellation);
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(BeachZone);
+        var date = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).Date;
+        DateTimeOffset start = TimeZoneInfo.ConvertTimeToUtc(date, zone);
+        DateTimeOffset end = TimeZoneInfo.ConvertTimeToUtc(date.AddDays(1), zone);
+
+        var members = await db.Users.Select(m => new { m.Id, m.FirstName, m.PhotoUrl }).ToListAsync(cancellation);
+        var rows = await db.RequestedItems.AsNoTracking().Where(i => i.RemovedAt == null &&
+            (!i.IsRequestCompleted || (i.CompletedDateTime >= start && i.CompletedDateTime < end)))
+            .ToListAsync(cancellation);
+        await transaction.CommitAsync(cancellation);
+
+        var roster = members.ToDictionary(m => m.Id, m => new RosterMember(m.Id, m.FirstName,
+            photos.Url(m.Id, m.PhotoUrl)));
+        RosterMember? Member(Guid? id) => id.HasValue && roster.TryGetValue(id.Value, out var member) ? member : null;
+        BeachListItem Item(RequestedItem row) => Project(row, Member(row.RequestedByUserId),
+            row.IsRequestCompleted ? Member(row.CompletedByMemberId) : null);
+
+        // Sort in memory so SQL Server's uniqueidentifier ordering never decides a tie.
+        return new(revision, BeachZone, start, end,
+            rows.Where(r => !r.IsRequestCompleted).OrderByDescending(r => r.CreatedDateTime)
+                .ThenBy(r => r.Id).Select(Item).ToArray(),
+            rows.Where(r => r.IsRequestCompleted).OrderByDescending(r => r.CompletedDateTime)
+                .ThenBy(r => r.Id).Select(Item).ToArray());
+    }
 
     public Task<ChangeResult> CreateAsync(MemberSession caller, Guid key, string? name, int quantity,
         CancellationToken cancellation) =>

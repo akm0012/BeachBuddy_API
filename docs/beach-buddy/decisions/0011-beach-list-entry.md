@@ -2,7 +2,7 @@
 
 **Accepted by Andrew for the first release · December 2026**
 
-[Decision register](../decisions.md) · [Shared list rules](0008-v2-beach-list.md) · [Planned HTTP contract](../beach-list-v2.md)
+[Decision register](../decisions.md) · [Shared list rules](0008-v2-beach-list.md) · [Beach List HTTP contract](../beach-list-v2.md)
 
 ## Quantity
 
@@ -20,4 +20,4 @@ Andrew chose this behavior over automatically queuing offline changes. An order 
 
 Exercise quantities 1 and 99, default 1, and rejection of 0, 100, negatives, fractions and explicit null. On each client, simulate a failed send and a lost response after a successful commit. Check that the draft survives, the user can retry without creating a duplicate and reconnecting alone makes no write. Include the [phone and tablet walkthrough](../beach-list-v2.md#walk-through-two-devices) with delivery disabled.
 
-The [example checks](../testing.md#planned-beach-list-examples) cover synthetic data. Endpoint behavior and real-device recovery remain for implementation.
+The [example checks](../testing.md#beach-list-examples) cover synthetic data. Write endpoints and real-device recovery remain for implementation.

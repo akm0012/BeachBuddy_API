@@ -25,6 +25,8 @@ internal sealed class V2ResponseAttribute : Attribute, IAsyncAlwaysRunResultFilt
     };
     private static readonly SystemTextJsonOutputFormatter Formatter = new(Json);
 
+    internal static byte[] Serialize<T>(T value) => JsonSerializer.SerializeToUtf8Bytes(value, Json);
+
     public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
     {
         if (context.Result is IStatusCodeActionResult { StatusCode: >= 400 } error)

@@ -10,6 +10,8 @@ Look for three [session operations](personal-sessions.md). Sign-in takes a beare
 
 Under **Members**, switch the **Show the signed-in member** example between **Personal phone** and **Shared tablet**. Check the roster array, nullable photo path and binary JPEG response with a 404 example. All three reads require both credentials. [Run the same cases in Postman](local-api.md#try-the-roster-and-photos).
 
+Under **BeachList → Read the Beach List board**, check the required `view=board`, optional `If-None-Match`, two credentials and 200, 304, 400, 401, 403 and 503 responses. Switch from **After two missed changes** to **Next morning, same revision**. Ice stays open, yesterday’s towels disappear and the day bounds advance. All four board examples come from the [mobile fixtures](examples/v2/beach-list). [Run the board in Postman](local-api.md#read-the-beach-list-board) to see the actual ETag and an empty 304.
+
 In Andrew’s **Beach Buddy API v2** Postman collection, send **OpenAPI · V2 contract**. For the [repository collection](local-api.md#send-the-first-request), select **Beach Buddy • Local only** and open **Documentation**. Expect 200, the JSON above and three passing tests. The request is read-only and needs no reset.
 
 To work from a snapshot in Postman, choose **Import** and select the exported JSON file. Keep any generated collection separate from the hand-written examples and assertions. Use **Authentication** in the hand-written collection for the two-device workflow. The server URL is relative. For local requests use `http://localhost:30092` and only the routes enabled in the [local host](local-api.md#what-is-available).

@@ -157,6 +157,47 @@ public class LocalApiTests
     }
 
     [Fact]
+    public async Task Board_LoopbackAllowsOnlyReadsAndMatchesThePublishedContract()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        const string path = "/api/v2/requests";
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        var read = doc["paths"]![path]!["get"]!;
+        read["operationId"]!.ToString().ShouldBe("getBeachListBoard");
+        var parameters = read["parameters"]!.AsArray();
+        parameters.Single(p => p!["name"]!.ToString() == "view")!["required"]!.GetValue<bool>().ShouldBeTrue();
+        parameters.Single(p => p!["name"]!.ToString() == "If-None-Match")!["in"]!.ToString().ShouldBe("header");
+        var responses = read["responses"]!;
+        foreach (var code in new[] { "200", "304" })
+        {
+            var headers = responses[code]!["headers"]!;
+            headers["ETag"]!["required"]!.GetValue<bool>().ShouldBeTrue();
+            headers["Cache-Control"]!["example"]!.ToString().ShouldBe("private, no-cache");
+        }
+        responses["304"]!["content"].ShouldBeNull();
+        responses["400"]!["$ref"]!.ToString().ShouldBe("#/components/responses/InvalidRequest");
+
+        client.DefaultRequestHeaders.Authorization = new("Bearer", "local-1");
+        using var grant = await client.PostAsync("/api/v2/sessions", null, Cancellation);
+        var session = (await grant.Content.ReadFromJsonAsync<JsonObject>(Cancellation))!;
+        client.DefaultRequestHeaders.Add("X-Beach-Session", session["sessionProof"]!.ToString());
+        using var invalid = await client.GetAsync(path, Cancellation);
+        var error = await invalid.CheckProblem(BadRequest, "invalidRequest");
+        var schemas = doc["components"]!["schemas"]!;
+        ContractChecks.CheckExample(schemas["V2Problem"], JsonNode.Parse(error.GetRawText()), schemas.ToJsonString());
+        using var response = await client.GetAsync(path + "?view=board", Cancellation);
+        var board = (await response.Content.ReadFromJsonAsync<JsonObject>(Cancellation))!;
+        var media = responses["200"]!["content"]!["application/json"]!;
+        ContractChecks.CheckExample(media["schema"], board, schemas.ToJsonString());
+        board["open"]!.AsArray().Select(r => r!["name"]!.ToString()).ShouldBe(["Ice", "Towels"]);
+        response.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
+        using var blocked = await client.PostAsync(path, null, Cancellation);
+        blocked.StatusCode.ShouldBe(NotFound);
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task SharedTablet_OpenApiExamplesMatchTheLoopbackSessionAndErrors()
     {
         await using var api = await LocalApi.StartAsync(0);

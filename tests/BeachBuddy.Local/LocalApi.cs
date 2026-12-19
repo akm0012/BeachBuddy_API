@@ -90,6 +90,8 @@ internal sealed class LocalApi : IAsyncDisposable
             WinCount = 6 - index
         }));
         var start = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        // Keep the two older open requests. Put one legacy completion in the current beach day.
+        var completedAt = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
         var items = new[] { "Towels", "Beach chair", "Ice" };
         for (var i = 0; i < items.Length; i++)
         {
@@ -100,7 +102,7 @@ internal sealed class LocalApi : IAsyncDisposable
                 Name = items[i], Count = i == 0 ? 2 : 1,
                 CreatedDateTime = start.AddMinutes(i),
                 IsRequestCompleted = i == 1,
-                CompletedDateTime = i == 1 ? start.AddMinutes(3) : null
+                CompletedDateTime = i == 1 ? completedAt : null
             });
         }
         await db.SaveChangesAsync();
@@ -111,6 +113,7 @@ internal sealed class LocalApi : IAsyncDisposable
     {
         var path = request.Path;
         if (path == "/api/v2/sessions") return HttpMethods.IsPost(request.Method);
+        if (path == "/api/v2/requests") return HttpMethods.IsGet(request.Method);
         if (path == "/api/v2/sessions/current") return HttpMethods.IsGet(request.Method) || HttpMethods.IsDelete(request.Method);
         if (HttpMethods.IsGet(request.Method) && path.StartsWithSegments("/api/v2/members", out var member))
             return !member.HasValue || (member.Value.Split('/') is ["", var memberId, "photo"] &&
