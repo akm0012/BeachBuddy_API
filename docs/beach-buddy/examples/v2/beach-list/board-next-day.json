@@ -1,0 +1,23 @@
+{
+  "revision": 3,
+  "timeZone": "America/New_York",
+  "dayStart": "2026-07-17T04:00:00Z",
+  "dayEnd": "2026-07-18T04:00:00Z",
+  "open": [
+    {
+      "id": "30000000-0000-0000-0000-000000000011",
+      "name": "Ice",
+      "quantity": 1,
+      "requestedBy": {
+        "id": "10000000-0000-0000-0000-000000000002",
+        "displayName": "Member 5",
+        "photoUrl": null
+      },
+      "createdAt": "2026-07-16T14:25:00Z",
+      "completedAt": null,
+      "completedBy": null,
+      "version": 1
+    }
+  ],
+  "completedToday": []
+}

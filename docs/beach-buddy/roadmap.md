@@ -26,7 +26,8 @@
 - **Personal sign-in** — [#59 · personal V2 sessions and revocation](https://github.com/akm0012/BeachBuddy_API/issues/59) binds independent phone sessions to the existing roster. [Review sign-in and recovery](personal-sessions.md).
 - **Shared access** — [#60 · shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60) reuses member sign-in and independent revocation. Any approved member can set up a tablet. The Android dashboard requests limited shared access automatically and the iPhone requests personal access.
 - **Members** — [#61 · current caller and roster](https://github.com/akm0012/BeachBuddy_API/issues/61) provides [first names and protected photos](decisions/0010-v2-roster.md). Keep the dashboard’s [Room startup needs](decisions/0010-v2-roster.md#startup-and-room) in the dashboard design.
-- **Next** — [#62 · Beach List HTTP contract and mobile examples](https://github.com/akm0012/BeachBuddy_API/issues/62) will define the shared board and attributed requests.
+- **Beach List design** — [#62 · HTTP contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62) defines the [planned board and mobile flows](beach-list-v2.md). The five routes are pending implementation.
+- **Next** — [#63 · Beach List persistence and refresh events](https://github.com/akm0012/BeachBuddy_API/issues/63) will commit each change, revision and event together in an isolated database.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.
@@ -45,7 +46,7 @@
 **Depends on** phase 2. Follow [decision 0008](decisions/0008-v2-beach-list.md) for L1–L5, X1 and single-item removal under X2.
 
 - Support REST creation with requester and quantity, reliable change events and an authoritative board. Verify cross-member edits and deletion of open items, locked completions, unchanged retries and Eastern midnight rollover without purging history. Check the SMS path if it shares a changed rule.
-- Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. On both devices, credit the signed-in member without a requester picker.
+- Prioritize a native SwiftUI iPhone list, add-item form, refresh and check-off. Apply [quantity and offline draft rules](decisions/0011-beach-list-entry.md) on both clients. Build the Android tablet add-item action alongside existing completion. Keep Dashboard first and Beach List second. On both devices, credit the signed-in member without a requester picker.
 - **Exit when** an iPhone can request two towels, the tablet can check them off, and a second phone can recover the completed row on refresh. Repeat with tablet creation and iPhone completion. Retried creates produce one row. A failed completion can be retried. Day rollover and offline recovery pass with push disabled.
 
 ## 4 · Deliver shared updates and personal notifications

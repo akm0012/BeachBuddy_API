@@ -1,0 +1,18 @@
+{
+  "id": "30000000-0000-0000-0000-000000000010",
+  "name": "Towels",
+  "quantity": 2,
+  "requestedBy": {
+    "id": "10000000-0000-0000-0000-000000000001",
+    "displayName": "Member 6",
+    "photoUrl": "/api/v2/members/10000000-0000-0000-0000-000000000001/photo"
+  },
+  "createdAt": "2026-07-16T14:00:00Z",
+  "completedAt": "2026-07-16T14:18:00Z",
+  "completedBy": {
+    "id": "10000000-0000-0000-0000-000000000002",
+    "displayName": "Member 5",
+    "photoUrl": null
+  },
+  "version": 2
+}
