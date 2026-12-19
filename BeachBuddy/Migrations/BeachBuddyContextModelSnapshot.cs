@@ -95,6 +95,10 @@ namespace BeachBuddy.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int?>("BeachListVersion").IsConcurrencyToken().HasColumnType("int");
+                    b.Property<Guid?>("CompletedByMemberId").HasColumnType("uniqueidentifier");
+                    b.Property<DateTimeOffset?>("RemovedAt").HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("CompletedDateTime")
                         .HasColumnType("datetimeoffset");
 
@@ -272,6 +276,35 @@ namespace BeachBuddy.Migrations
                     b.ToTable("MemberSessions");
                     b.HasOne("BeachBuddy.V2.Sessions.MemberIdentity", "Identity").WithMany()
                         .HasForeignKey("MemberId").OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+
+            modelBuilder.Entity("BeachBuddy.V2.BeachList.BeachListEvent", b =>
+                {
+                    b.Property<long>("Revision").HasColumnType("bigint");
+                    b.Property<Guid>("Id").HasColumnType("uniqueidentifier");
+                    b.Property<string>("Type").IsRequired().HasMaxLength(32).HasColumnType("nvarchar(32)");
+                    b.Property<Guid>("ItemId").HasColumnType("uniqueidentifier");
+                    b.Property<int>("ItemVersion").HasColumnType("int");
+                    b.Property<Guid>("ActorId").HasColumnType("uniqueidentifier");
+                    b.Property<bool>("IsShared").HasColumnType("bit");
+                    b.Property<DateTimeOffset>("OccurredAt").HasColumnType("datetimeoffset");
+                    b.Property<DateTimeOffset?>("DispatchedAt").HasColumnType("datetimeoffset");
+                    b.HasKey("Revision");
+                    b.HasIndex("Id").IsUnique();
+                    b.HasIndex("ItemId");
+                    b.ToTable("BeachListEvents");
+                    b.HasOne("BeachBuddy.Entities.RequestedItem", "Item").WithMany()
+                        .HasForeignKey("ItemId").OnDelete(DeleteBehavior.Restrict).IsRequired();
+                });
+
+            modelBuilder.Entity("BeachBuddy.V2.BeachList.BeachListReceipt", b =>
+                {
+                    b.Property<Guid>("MemberId").HasColumnType("uniqueidentifier");
+                    b.Property<Guid>("Key").HasColumnType("uniqueidentifier");
+                    b.Property<DateTimeOffset>("CreatedAt").HasColumnType("datetimeoffset");
+                    b.Property<string>("OriginalItem").IsRequired().HasColumnType("nvarchar(max)");
+                    b.HasKey("MemberId", "Key");
+                    b.ToTable("BeachListReceipts");
                 });
 #pragma warning restore 612, 618
         }

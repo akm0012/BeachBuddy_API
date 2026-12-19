@@ -21,6 +21,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | How do I sign in, renew or revoke one phone or tablet? | [Personal and shared V2 sessions](personal-sessions.md) |
 | How do both clients load members and photos without extra startup calls? | [V2 roster and Room guidance](decisions/0010-v2-roster.md) |
 | How should Android and iOS implement the Beach List? | [Planned HTTP contract and mobile examples](beach-list-v2.md) |
+| How are list changes saved and rolled back? | [Beach List storage and pending events](decisions/0012-beach-list-storage.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
 | What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |
 | What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |

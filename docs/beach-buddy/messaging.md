@@ -4,6 +4,8 @@
 
 **Confirmed** — Twilio is both an input channel and an outbound delivery provider. Firebase is already used for shared updates. Neither is a reliable store of shared state. The table below describes source behavior and proposed dispositions. No command or external service was exercised.
 
+**Beach List boundary** — Legacy commands can list and remove only requests that V2 has never changed. The [V2 store](decisions/0012-beach-list-storage.md) records pending refresh events independently of the delivery provider. It does not invoke Twilio or Firebase.
+
 ## Entry points and dependencies
 
 | Surface | Confirmed link |

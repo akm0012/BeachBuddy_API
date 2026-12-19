@@ -40,6 +40,8 @@
 
 [0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
 
+[0012 · Beach List storage](decisions/0012-beach-list-storage.md) records the database design, legacy boundaries and rollback safeguards for review.
+
 ## Remaining decisions and proposed defaults
 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |

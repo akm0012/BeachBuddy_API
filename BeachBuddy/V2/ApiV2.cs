@@ -1,7 +1,11 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
+using BeachBuddy.V2.BeachList;
+using BeachBuddy.V2.Members;
 using BeachBuddy.V2.Sessions;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -26,6 +30,9 @@ internal static class ApiV2
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPhoneVerifier, FirebasePhoneVerifier>();
         services.AddScoped<RosterSessions>();
+        services.AddSingleton(sp => new MemberPhotos(Path.Combine(
+            sp.GetRequiredService<IWebHostEnvironment>().ContentRootPath, "MyStaticFiles", "images")));
+        services.AddScoped<BeachListStore>();
         services.AddAuthorization(options =>
         {
             options.AddPolicy(Policy, policy => policy.RequireAuthenticatedUser().AddRequirements(new Access()));

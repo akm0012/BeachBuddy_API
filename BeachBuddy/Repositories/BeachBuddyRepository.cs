@@ -224,23 +224,27 @@ namespace BeachBuddy.Repositories
             return await _context.Scores.AnyAsync(score => score.Id == scoreId);
         }
 
+        // HTTP and SMS share these queries, including remove-by-name and bulk removal.
+        private IQueryable<RequestedItem> LegacyRequests =>
+            _context.RequestedItems.Where(item => item.BeachListVersion == null);
+
         public async Task<IEnumerable<RequestedItem>> GetRequestedItems()
         {
-            return await _context.RequestedItems
+            return await LegacyRequests
                 .Include(item => item.RequestedByUser)
                 .OrderBy(r => r.CreatedDateTime).ToListAsync();
         }
 
         public async Task<IEnumerable<RequestedItem>> GetRequestedItems(string nameQuery)
         {
-            return await _context.RequestedItems
+            return await LegacyRequests
                 .Where(r => r.Name.Equals(nameQuery))
                 .ToListAsync();
         }
 
         public async Task<IEnumerable<RequestedItem>> GetNotCompletedRequestedItems()
         {
-            return await _context.RequestedItems
+            return await LegacyRequests
                 .Include(item => item.RequestedByUser)
                 .Where(r => !r.IsRequestCompleted)
                 .OrderBy(r => r.CreatedDateTime).ToListAsync();
@@ -253,7 +257,7 @@ namespace BeachBuddy.Repositories
                 throw new ArgumentNullException(nameof(requestedItemId));
             }
 
-            return await _context.RequestedItems
+            return await LegacyRequests
                 .Include(item => item.RequestedByUser)
                 .FirstOrDefaultAsync(item => item.Id == requestedItemId);
         }
@@ -295,7 +299,7 @@ namespace BeachBuddy.Repositories
                 throw new ArgumentNullException(nameof(requestedItemId));
             }
 
-            return await _context.RequestedItems.AnyAsync(item => item.Id == requestedItemId);
+            return await LegacyRequests.AnyAsync(item => item.Id == requestedItemId);
         }
 
         public async Task<IEnumerable<Device>> GetDevices()
