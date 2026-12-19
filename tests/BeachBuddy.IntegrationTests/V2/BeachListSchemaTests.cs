@@ -25,9 +25,7 @@ internal class BeforeBeachList(DbContextOptions<BeachBuddyContext> options) : Be
         requests.Ignore(i => i.BeachListVersion);
         requests.Ignore(i => i.CompletedByMemberId);
         requests.Ignore(i => i.RemovedAt);
-        if (Database.IsSqlite())
-            requests.Property(i => i.CreatedDateTime)
-                .HasConversion(d => d.UtcTicks, ticks => new DateTimeOffset(ticks, TimeSpan.Zero));
+        if (Database.IsSqlite()) SyntheticContext.ConfigureRequestDates(modelBuilder);
     }
 }
 

@@ -26,7 +26,7 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 | `GET /members` and `GET /members/{id}/photo` | Implemented. [Roster and protected photos](decisions/0010-v2-roster.md#mobile-contract). Plan score summaries and personalized UV inputs with the [dashboard](decisions/0010-v2-roster.md#startup-and-room). |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
-| `GET /requests?view=board` | Planned [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
+| `GET /requests?view=board` | Available [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
 | `POST /requests` | [Create](beach-list-v2.md#write-fields) with a name and optional quantity of 1–99. The session supplies the requester. Retry the same submission with its original key. |
 | `PATCH /requests/{id}` | Any member may correct an open item’s name or quantity. Preserve the requester and check the item version. |
 | `PUT /requests/{id}/completion` | [Permanent completion](beach-list-v2.md#retries-and-conflicts) preserves the requester, first completion time and completing member on retries. |
@@ -45,7 +45,7 @@ If member A sets B’s reminder, the request path identifies B and the session i
 
 ### Synthetic request example
 
-Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). These are proposed JSON bodies. See [OpenAPI](openapi.md) for the available operations.
+Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). The board response is available. The writes remain planned. See [OpenAPI](openapi.md) for the available operations.
 
 ## Delivery contract
 

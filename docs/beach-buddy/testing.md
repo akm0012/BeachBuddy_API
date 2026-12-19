@@ -83,9 +83,11 @@ BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests
 
 [Store tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListStoreTests.cs) use independent SQL Server connections and a manual clock. They race duplicate and distinct creates, check-offs and an edit against completion. A transaction interceptor fails immediately before commit. A retry must save one item and one pending event at revision 1. The [schema test](../../tests/BeachBuddy.IntegrationTests/V2/BeachListSchemaTests.cs) checks an older synthetic row, migration and SQL Server rollback. See the [storage decision](decisions/0012-beach-list-storage.md) for deployment limits.
 
-Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with sequential operations on one in-memory connection. SQL Server supplies the concurrency evidence. For the unchanged HTTP surface, rerun [Postman](local-api.md#reset-and-run-the-collection) including **Legacy → List open Beach List requests**, **Shared tablet** and **Members**. The store is internal until the endpoint PRs.
+Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with sequential operations on one in-memory connection. SQL Server supplies the concurrency evidence. Compare **Legacy → List open Beach List requests** with the [V2 board](local-api.md#read-the-beach-list-board) on the same isolated host.
 
-## Planned Beach List examples
+[Board HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListBoardTests.cs) use a controlled clock and the internal store to simulate missed changes. Both providers run the same checks for ordering, stale completion timestamps, missing attribution, 23-hour and 25-hour days, conditional responses, roster changes and denied sessions. Use the integration command above with `--filter 'FullyQualifiedName~BeachListBoardTests'`. [Loopback tests](../../tests/BeachBuddy.IntegrationTests/LocalApiTests.cs) check the local allowlist and validate board and error bodies against OpenAPI.
+
+## Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.
 
@@ -93,7 +95,7 @@ Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/Beach
 dotnet test tests/BeachBuddy.IntegrationTests -c Test --filter 'FullyQualifiedName~BeachListExampleTests'
 ```
 
-The integration project copies the [planned V2 JSON bodies](examples/v2/beach-list) to its test output. These tests check the two-device sequence, member fields against the published roster example and errors against the existing `V2Problem` schema. They run in the normal integration job. [Isolated HTTP checks](beach-list-v2.md#migration-and-verification) follow with each implementation PR.
+The integration project copies the [V2 JSON bodies](examples/v2/beach-list) to its test output. These tests check the two-device sequence, member fields against the published roster example and errors against the existing `V2Problem` schema. They run in the normal integration job. [Isolated HTTP checks](beach-list-v2.md#migration-and-verification) follow with each implementation PR.
 
 ## Android HTTP contracts
 

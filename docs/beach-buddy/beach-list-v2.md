@@ -1,12 +1,12 @@
 # Beach List HTTP contract for Android V3 and SwiftUI
 
-**Planned API V2 operations · [#62 · Beach List contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62)**
+**API V2 · [#62 · Beach List contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62)**
 
-These five routes are design targets. They are **not available on the server yet**. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
+**Available for local review** — `GET /api/v2/requests?view=board` works for personal and shared sessions. [Try the board in Postman](local-api.md#read-the-beach-list-board). Creation, completion, editing and deletion are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
 
-[Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#planned-beach-list-examples)
+[Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#beach-list-examples)
 
-[Persistence and rollback](decisions/0012-beach-list-storage.md) cover the internal store. The client-facing operations below remain planned.
+[Persistence and rollback](decisions/0012-beach-list-storage.md) cover the internal store. The walkthrough includes the planned writes so clients can exercise the whole sequence offline.
 
 ## Walk through two devices
 
@@ -84,6 +84,10 @@ For legacy rows only, a missing or unresolved member becomes null. Show “Unkno
 
 ## Refresh and local storage
 
+The [read handler](../../BeachBuddy/V2/BeachList/BeachListController.cs) checks `beachList.read` before it considers the view or a saved tag. Send exactly one `view=board` and no body. Missing, repeated or unsupported views return 400 `invalidRequest`. Missing or revoked credentials return 401. An unapproved member receives 403. A matching tag never bypasses access checks.
+
+The [store](../../BeachBuddy/V2/BeachList/BeachListStore.cs) reads the revision, roster and visible rows in a serializable transaction. It reads legacy items without changing ownership or recording events. The weak ETag covers the serialized response, including visible names and photo links. Use it verbatim. A revision alone cannot validate the snapshot.
+
 A board is one consistent snapshot. All six fields are required. Both arrays can be empty. An item appears at most once.
 
 | Field | Rule |
@@ -95,7 +99,7 @@ A board is one consistent snapshot. All six fields are required. Both arrays can
 
 Break ties in each section by ascending ordinal comparison of the lowercase ID string. An edit leaves the original creation order intact.
 
-1. **Read.** On launch, resume, pull to refresh, reconnect or a change notification, request the board. Use the saved board tag verbatim, for example `If-None-Match: W/"board-a"`, only when a complete snapshot for the same caller and session is available. The board response uses `Cache-Control: private, no-cache`. A missing or unsupported `view` is 400.
+1. **Read.** On launch, resume, pull to refresh, reconnect or a change notification, request the board. Use the saved board tag verbatim, for example `If-None-Match: W/"board-a"`, only when a complete snapshot for the same caller and session is available. The board response uses `Cache-Control: private, no-cache`. Do not reuse a snapshot after a session change.
 2. **Replace.** On 200 replace both sections, day bounds, revision and tag together in one Room transaction or equivalent Swift repository update. Remove absent rows from the visible list. Keep drafts separate. Serialize refreshes or discard late responses from earlier reads or sessions. An item write response can update its row immediately. Invalidate the old snapshot tag and refresh to reconcile other changes.
 3. **Reuse.** On 304 keep the saved board. Never decode a body. If the snapshot was evicted, repeat the read without a tag. A board tag is opaque and covers the whole representation, including the day, revision and projected member fields. A changed day or representation requires a new tag and 200 even with no new writes.
 4. **Roll over.** At `dayEnd` hide expired completions, keep open items and refresh. On resume check the boundary again, including when the device is in another time zone. If offline, mark the list stale until refreshed. No midnight purge, revision bump or notification is required.
