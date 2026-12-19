@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 16 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. Personal and shared sessions, the roster and protected photos are available for isolated review. [Decision 0009](decisions/0009-upgrade-and-local-review.md) covers .NET 10 and local Postman review. No active clients were reported. Keep the unversioned API for reference and debugging.
+**Current status · 18 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. Personal and shared sessions, the roster and protected photos are available for isolated review. [Decision 0009](decisions/0009-upgrade-and-local-review.md) covers .NET 10 and local Postman review. No active clients were reported. Keep the unversioned API for reference and debugging.
 
 **Testing baseline** — All 11 issues in [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) are complete. Keep the [coverage baseline](testing.md#api-coverage-baseline) for comparison and add tests with each V2 feature. Legacy-only bug fixes are outside the critical path. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
@@ -27,7 +27,8 @@
 - **Shared access** — [#60 · shared tablet access](https://github.com/akm0012/BeachBuddy_API/issues/60) reuses member sign-in and independent revocation. Any approved member can set up a tablet. The Android dashboard requests limited shared access automatically and the iPhone requests personal access.
 - **Members** — [#61 · current caller and roster](https://github.com/akm0012/BeachBuddy_API/issues/61) provides [first names and protected photos](decisions/0010-v2-roster.md). Keep the dashboard’s [Room startup needs](decisions/0010-v2-roster.md#startup-and-room) in the dashboard design.
 - **Beach List design** — [#62 · HTTP contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62) defines the [planned board and mobile flows](beach-list-v2.md). The five routes are pending implementation.
-- **Next** — [#63 · Beach List persistence and refresh events](https://github.com/akm0012/BeachBuddy_API/issues/63) will commit each change, revision and event together in an isolated database.
+- **Beach List persistence** — [#63 · Storage and refresh events](https://github.com/akm0012/BeachBuddy_API/issues/63) adds the [internal store and rollback plan](decisions/0012-beach-list-storage.md). Each real change saves one pending event. Delivery is deferred.
+- **Next** — [#64 · Read the Beach List board](https://github.com/akm0012/BeachBuddy_API/issues/64) will expose open items and today’s completions with shared day bounds and conditional refresh.
 - Address R1–R5 before expanding live access. Verify exposure and backups privately. Exclude destructive management paths from production, protect any retained webhook, limit diagnostics and logs, move configuration out of source and coordinate credential rotation. Keep migration and access changes independently reversible.
 - In V3, isolate sample UV/sun values to previews, use neutral missing-data states and make lower-SDK geocoding safe.
 - **Exit when** a V2 HTTP test verifies success and error responses in CI without live credentials, a release-route test excludes destructive actions, invalid webhook requests cause no mutation or reply, fresh initialization and repeat startup preserve the intended seeds, and missing or changed UV data cannot show the sample value as a live result.

@@ -6,6 +6,8 @@ These five routes are design targets. They are **not available on the server yet
 
 [Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#planned-beach-list-examples)
 
+[Persistence and rollback](decisions/0012-beach-list-storage.md) cover the internal store. The client-facing operations below remain planned.
+
 ## Walk through two devices
 
 The phone is signed in as **Member 6** and the shared tablet as **Member 5** from the [synthetic roster](decisions/0010-v2-roster.md). Each has its own session. Read down the table to simulate one trip. The revision counts real changes, including ones the phone missed.

@@ -13,10 +13,11 @@ namespace BeachBuddy.IntegrationTests.V2;
 public class SessionSchemaTests(TestDatabase database)
 {
     // Build only the prior schema by convention. Never read production seed data or run the legacy migrations.
-    private sealed class BeforeSessions(DbContextOptions<BeachBuddyContext> options) : BeachBuddyContext(options)
+    private sealed class BeforeSessions(DbContextOptions<BeachBuddyContext> options) : BeforeBeachList(options)
     {
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            base.OnModelCreating(modelBuilder);
             modelBuilder.Ignore<MemberIdentity>();
             modelBuilder.Ignore<MemberSession>();
         }

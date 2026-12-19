@@ -57,6 +57,8 @@ Source names above expand to `Controllers/<name>Controller.cs` and `Twilio/Twili
 | Inventory | `id`, required `name` up to 50, optional `description` up to 1,500, `count`, `imageUrl`. No native use found. |
 | Device and status | `deviceToken` is the whole device DTO. Status returns the system model, including flags, balance and error list. Its declared DTO omits `IsTwilioOk`. |
 
+**Beach List storage** — The unversioned list and SMS queries operate on [legacy rows](decisions/0012-beach-list-storage.md#coexistence-with-the-old-server). A request created or changed through the V2 store is excluded from these queries. No V2 Beach List HTTP operations are available yet.
+
 **Write semantics** — Request creation requires a name and declares count required, but an integer can default to zero. The entity has a 50-character name limit missing from the request DTO. The controller skips user validation for an empty GUID even though the DTO uses a non-nullable GUID and the entity has an optional foreign key. For updates, null name and zero count retain old values. Only false → true sets a UTC completion instant. Reopening can leave the old timestamp. The Android request always defaults `isRequestCompleted` to true. Transactions do not encompass outbound notifications. A returned failure after persistence can prompt a duplicate retry.
 
 **Type drift** — Some actions advertise entities, a collection, or an upstream model while mapping a different DTO into `Ok(...)`. Add synthetic response tests before generating client types. Use [proposed contracts](api-next.md) as a design draft only.

@@ -3,6 +3,7 @@ using BeachBuddy.DbContexts;
 using BeachBuddy.Entities;
 using BeachBuddy.Local;
 using BeachBuddy.Services;
+using BeachBuddy.V2.BeachList;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -67,6 +68,12 @@ internal sealed class ApiHost : IAsyncDisposable
     {
         await using var scope = application.Services.CreateAsyncScope();
         return await query(scope.ServiceProvider.GetRequiredService<BeachBuddyContext>());
+    }
+
+    internal async Task<T> WithList<T>(Func<BeachListStore, Task<T>> operation)
+    {
+        await using var scope = application.Services.CreateAsyncScope();
+        return await operation(scope.ServiceProvider.GetRequiredService<BeachListStore>());
     }
 
     public Task SeedAsync(params object[] rows) => WithDatabase(async db =>

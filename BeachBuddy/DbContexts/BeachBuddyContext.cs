@@ -1,6 +1,7 @@
 using System;
 using BeachBuddy.Entities;
 using BeachBuddy.Enums;
+using BeachBuddy.V2.BeachList;
 using BeachBuddy.V2.Sessions;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,8 @@ namespace BeachBuddy.DbContexts
 
         internal DbSet<MemberIdentity> MemberIdentities { get; set; }
         internal DbSet<MemberSession> MemberSessions { get; set; }
+        internal DbSet<BeachListEvent> BeachListEvents { get; set; }
+        internal DbSet<BeachListReceipt> BeachListReceipts { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

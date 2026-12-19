@@ -72,6 +72,19 @@ Set the mode to `sqlserver` for the disposable SQL Server run. The existing inte
 
 [PhoneSignInTests](../../tests/BeachBuddy.UnitTests/V2/PhoneSignInTests.cs) check signed claim requirements, expiry, disabled accounts and the revocation cutoff without contacting Firebase. [SessionTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionTests.cs) use a controllable clock and synthetic verifier for all six members, independent phones and tablets, renewal, sign-out, owner commands, replacement and rejected credentials. They check each named policy, denied private access for a shared owner and attempts to change mode. [SessionSchemaTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionSchemaTests.cs) apply the two session migrations to a disposable synthetic prior schema on each provider. They check uniqueness, preservation of existing phone access and shared mode storage. SQL Server also checks that rollback revokes only shared sessions. Run coverage suites sequentially when sharing a build directory.
 
+## Beach List persistence
+
+Use the [integration test setup](#http-integration-suite) above. Run the focused cases with Docker available.
+
+```sh
+BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~BeachListStoreTests|FullyQualifiedName~BeachListSchemaTests'
+```
+
+[Store tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListStoreTests.cs) use independent SQL Server connections and a manual clock. They race duplicate and distinct creates, check-offs and an edit against completion. A transaction interceptor fails immediately before commit. A retry must save one item and one pending event at revision 1. The [schema test](../../tests/BeachBuddy.IntegrationTests/V2/BeachListSchemaTests.cs) checks an older synthetic row, migration and SQL Server rollback. See the [storage decision](decisions/0012-beach-list-storage.md) for deployment limits.
+
+Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with sequential operations on one in-memory connection. SQL Server supplies the concurrency evidence. For the unchanged HTTP surface, rerun [Postman](local-api.md#reset-and-run-the-collection) including **Legacy → List open Beach List requests**, **Shared tablet** and **Members**. The store is internal until the endpoint PRs.
+
 ## Planned Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.

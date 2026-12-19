@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace BeachBuddy.Entities
 {
@@ -24,5 +25,15 @@ namespace BeachBuddy.Entities
         public DateTimeOffset CreatedDateTime { get; set; }
 
         public DateTimeOffset? CompletedDateTime { get; set; }
+
+        // Null until the first V2 change. A stale legacy writer cannot overwrite a claimed row.
+        [JsonIgnore, ConcurrencyCheck]
+        public int? BeachListVersion { get; set; }
+
+        [JsonIgnore]
+        public Guid? CompletedByMemberId { get; set; }
+
+        [JsonIgnore]
+        public DateTimeOffset? RemovedAt { get; set; }
     }
 }
