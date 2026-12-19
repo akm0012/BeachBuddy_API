@@ -72,6 +72,16 @@ Set the mode to `sqlserver` for the disposable SQL Server run. The existing inte
 
 [PhoneSignInTests](../../tests/BeachBuddy.UnitTests/V2/PhoneSignInTests.cs) check signed claim requirements, expiry, disabled accounts and the revocation cutoff without contacting Firebase. [SessionTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionTests.cs) use a controllable clock and synthetic verifier for all six members, independent phones and tablets, renewal, sign-out, owner commands, replacement and rejected credentials. They check each named policy, denied private access for a shared owner and attempts to change mode. [SessionSchemaTests](../../tests/BeachBuddy.IntegrationTests/V2/SessionSchemaTests.cs) apply the two session migrations to a disposable synthetic prior schema on each provider. They check uniqueness, preservation of existing phone access and shared mode storage. SQL Server also checks that rollback revokes only shared sessions. Run coverage suites sequentially when sharing a build directory.
 
+## Planned Beach List examples
+
+Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.
+
+```sh
+dotnet test tests/BeachBuddy.IntegrationTests -c Test --filter 'FullyQualifiedName~BeachListExampleTests'
+```
+
+The integration project copies the [planned V2 JSON bodies](examples/v2/beach-list) to its test output. These tests check the two-device sequence, member fields against the published roster example and errors against the existing `V2Problem` schema. They run in the normal integration job. [Isolated HTTP checks](beach-list-v2.md#migration-and-verification) follow with each implementation PR.
+
 ## Android HTTP contracts
 
 [AndroidContractTests](../../tests/BeachBuddy.IntegrationTests/AndroidContractTests.cs) follow the V2 and V3 Retrofit interfaces and request models. They exercise dashboard read and refresh, the open list and completion, game creation and score update, device registration and reminder scheduling. The request helper preserves the exact `Name`, `Count`, `isRequestCompleted`, `WinCount`, `name` and `deviceToken` spellings. Response checks use case-sensitive JSON properties.

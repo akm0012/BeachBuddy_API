@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Precondition Failed",
+  "status": 412,
+  "code": "preconditionFailed",
+  "correlationId": "00000000000000000000000000000412"
+}

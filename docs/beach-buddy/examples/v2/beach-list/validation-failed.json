@@ -1,0 +1,15 @@
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "code": "validationFailed",
+  "correlationId": "00000000000000000000000000000400",
+  "errors": {
+    "name": [
+      "Invalid value."
+    ],
+    "quantity": [
+      "Invalid value."
+    ]
+  }
+}

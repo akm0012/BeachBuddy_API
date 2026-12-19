@@ -26,11 +26,11 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 | `GET /members` and `GET /members/{id}/photo` | Implemented. [Roster and protected photos](decisions/0010-v2-roster.md#mobile-contract). Plan score summaries and personalized UV inputs with the [dashboard](decisions/0010-v2-roster.md#startup-and-room). |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
-| `GET /requests?view=board` | Open requests plus [Completed Today](decisions/0008-v2-beach-list.md#completed-today-and-retention), revision, zone and day bounds. Stable ordering by time then ID. Invalidate yesterday’s representation at Eastern midnight even without a write. 200 or 304. Retain older records outside this view. |
-| `POST /requests` | Trimmed name, 1–50 characters, positive integer quantity default 1. Derive the [requester from the signed-in member](decisions/0008-v2-beach-list.md#who-acted-and-who-requested-the-item) on both devices. No requester override. Server sets creation time. 201 with resource, location, version and minimal requester projection. |
-| Edit a request by ID | [Any member can correct an open item’s name or quantity](decisions/0008-v2-beach-list.md#communal-edits). Preserve the requester. Reject changes to completed or removed items. |
-| `PUT /requests/{id}/completion` | Any signed-in member can check off an open request. Preserve the requester and record the member completing it and the server time. [Completion is permanent](decisions/0006-api-review.md#beach-list). Replay preserves both attributions and the timestamp and emits no second event. Return 200 with the current row. |
-| `DELETE /requests/{id}` | Any signed-in member can remove one open request by ID after client confirmation. Retain the record and omit it from subsequent board reads. Reject deletion after completion. No matching by name or bulk clear. |
+| `GET /requests?view=board` | Planned [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
+| `POST /requests` | [Create](beach-list-v2.md#write-fields) with a name and optional quantity of 1–99. The session supplies the requester. Retry the same submission with its original key. |
+| `PATCH /requests/{id}` | Any member may correct an open item’s name or quantity. Preserve the requester and check the item version. |
+| `PUT /requests/{id}/completion` | [Permanent completion](beach-list-v2.md#retries-and-conflicts) preserves the requester, first completion time and completing member on retries. |
+| `DELETE /requests/{id}` | Remove one open item by ID with confirmation and a version check. Retain history. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
 | `POST /games/{gameId}/members/{memberId}/adjustments` | Any member or authorized shared tablet may adjust the target member’s score. Use a signed nonzero integer, idempotency key and atomic update with a zero floor and upper bound. 200 revised score and revision. 409 if invalid for current total. |
@@ -45,25 +45,7 @@ If member A sets B’s reminder, the request path identifies B and the session i
 
 ### Synthetic request example
 
-A signed-in member creates a request. A retry uses the same idempotency key. Only one row and one creation event should exist.
-
-~~~json
-{"name":"Towels","quantity":2}
-~~~
-
-Example representation after creation, with no secret, contact data or provider-specific fields.
-
-~~~json
-{
-  "id":"req_example",
-  "name":"Towels",
-  "quantity":2,
-  "requestedBy":{"id":"member_example","displayName":"Alex"},
-  "createdAt":"2026-07-16T14:00:00Z",
-  "completedAt":null,
-  "version":1
-}
-~~~
+Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). These are proposed JSON bodies. See [OpenAPI](openapi.md) for the available operations.
 
 ## Delivery contract
 

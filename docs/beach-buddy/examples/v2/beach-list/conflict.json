@@ -1,0 +1,7 @@
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "code": "conflict",
+  "correlationId": "00000000000000000000000000000409"
+}
