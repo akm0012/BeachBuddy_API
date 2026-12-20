@@ -2,6 +2,7 @@ using BeachBuddy.Local;
 using Microsoft.Data.SqlClient;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Testcontainers.MsSql;
 using BeachBuddy.DbContexts;
@@ -74,11 +75,14 @@ public sealed class TestDatabase : IAsyncLifetime
         return (options.Options, memory);
     }
 
-    internal async Task<ApiHost> OpenAsync(bool withV2Probe = false, TimeProvider? clock = null)
+    internal async Task<ApiHost> OpenAsync(bool withV2Probe = false, TimeProvider? clock = null,
+        IInterceptor? interceptor = null)
     {
         var (options, memory) = await FreshDatabaseAsync();
         try
         {
+            if (interceptor != null)
+                options = new DbContextOptionsBuilder<BeachBuddyContext>(options).AddInterceptors(interceptor).Options;
             return await ApiHost.CreateAsync(options, memory, withV2Probe, clock);
         }
         catch

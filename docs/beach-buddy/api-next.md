@@ -29,7 +29,7 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 | `GET /requests?view=board` | Available [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
 | `POST /requests` | Implemented. [Create](beach-list-v2.md#write-fields) with a name and optional quantity of 1–99. The session supplies the requester. Retry the same submission with its original key. |
 | `PATCH /requests/{id}` | Any member may correct an open item’s name or quantity. Preserve the requester and check the item version. |
-| `PUT /requests/{id}/completion` | [Permanent completion](beach-list-v2.md#retries-and-conflicts) preserves the requester, first completion time and completing member on retries. |
+| `PUT /requests/{id}/completion` | Implemented. [Permanent completion](beach-list-v2.md#complete-a-request) preserves the requester, first completion time and completing member on retries. |
 | `DELETE /requests/{id}` | Remove one open item by ID with confirmation and a version check. Retain history. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
@@ -45,7 +45,7 @@ If member A sets B’s reminder, the request path identifies B and the session i
 
 ### Synthetic request example
 
-Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). Board reads and creation are available. Completion, editing and removal remain planned. See [OpenAPI](openapi.md) for the available operations.
+Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). Board reads, creation and completion are available. Editing and removal remain planned. See [OpenAPI](openapi.md) for the available operations.
 
 ## Delivery contract
 

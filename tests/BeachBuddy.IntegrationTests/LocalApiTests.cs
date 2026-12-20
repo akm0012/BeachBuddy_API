@@ -249,6 +249,67 @@ public class LocalApiTests
     }
 
     [Fact]
+    public async Task Complete_LoopbackMatchesPublishedHttpContractAndAllowsOnlyTheCompletionPut()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        const string route = "/api/v2/requests/{id}/completion";
+        var put = doc["paths"]![route]!["put"]!;
+        put["operationId"]!.ToString().ShouldBe("completeBeachListRequest");
+        put["requestBody"].ShouldBeNull();
+        var parameters = put["parameters"]!.AsArray();
+        var id = parameters.Single(p => p!["in"]!.ToString() == "path")!;
+        id["schema"]!["format"]!.ToString().ShouldBe("uuid");
+        var header = parameters.Single(p => p!["in"]!.ToString() == "header")!;
+        header["name"]!.ToString().ShouldBe("X-Beach-Item-Version");
+        header["required"]!.GetValue<bool>().ShouldBeTrue();
+        header["schema"]!["minimum"]!.GetValue<int>().ShouldBe(1);
+        var responses = put["responses"]!;
+        var schemas = doc["components"]!["schemas"]!.ToJsonString();
+        const string towels = "30000000-0000-0000-0000-000000000001";
+        var path = route.Replace("{id}", towels);
+        await BeachListClient.SignIn(client, "shared");
+        using var wrongMethod = await client.PostAsync(path, null, Cancellation);
+        wrongMethod.StatusCode.ShouldBe(NotFound);
+        using var wrongPath = await client.PutAsync(path + "/other", null, Cancellation);
+        wrongPath.StatusCode.ShouldBe(NotFound);
+
+        foreach (var (target, version, status, component) in new[]
+        {
+            (path, "", BadRequest, "InvalidRequest"),
+            (path, "2", PreconditionFailed, "PreconditionFailed"),
+            (route.Replace("{id}", "30000000-0000-0000-0000-000000000099"), "1", NotFound, "NotFound"),
+            (path + "?requestedBy=other", "1", Forbidden, "Forbidden")
+        })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Put, target);
+            if (version.Length > 0) request.Headers.Add("X-Beach-Item-Version", version);
+            using var response = await client.SendAsync(request, Cancellation);
+            responses[((int)status).ToString()]!["$ref"]!.ToString().ShouldBe("#/components/responses/" + component);
+            var error = doc["components"]!["responses"]![component]!["content"]!["application/problem+json"]!;
+            var expected = error["example"]!;
+            var actual = await response.CheckProblem(status, expected["code"]!.ToString());
+            var body = JsonNode.Parse(actual.GetRawText());
+            ContractChecks.CheckExample(error["schema"], body, schemas);
+            expected["correlationId"] = actual.GetProperty("correlationId").GetString();
+            JsonNode.DeepEquals(body, expected).ShouldBeTrue();
+        }
+
+        client.DefaultRequestHeaders.Add("X-Beach-Item-Version", header["example"]!.ToString());
+        using var completed = await client.PutAsync(path, null, Cancellation);
+        completed.StatusCode.ShouldBe(OK);
+        var item = await completed.Content.ReadFromJsonAsync<JsonObject>(Cancellation);
+        ContractChecks.CheckExample(responses["200"]!["content"]!["application/json"]!["schema"], item, schemas);
+        item!["id"]!.ToString().ShouldBe(towels);
+        item["requestedBy"]!["displayName"]!.ToString().ShouldBe("Member 6");
+        item["completedBy"]!["displayName"]!.ToString().ShouldBe("Member 5");
+        item["version"]!.GetValue<int>().ShouldBe(2);
+        completed.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task SharedTablet_OpenApiExamplesMatchTheLoopbackSessionAndErrors()
     {
         await using var api = await LocalApi.StartAsync(0);

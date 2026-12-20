@@ -89,6 +89,8 @@ Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with se
 
 [Create HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCreateTests.cs) compare phone and tablet results with the mobile fixtures, inspect the stored item, receipt and pending event, and verify that rejected input leaves all three unchanged. Run with `--filter 'FullyQualifiedName~BeachListCreateTests'`. SQL Server races two sessions for the same member. The controlled clock checks the original response after an edit and expiry exactly 24 hours after creation. The [Postman walkthrough](local-api.md#create-a-beach-list-request) shows how to refresh after a retry.
 
+[Completion HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCompletionTests.cs) use `--filter 'FullyQualifiedName~BeachListCompletionTests'`. On SQL Server, a test interceptor waits for both HTTP transactions to start before either takes the revision lock. The tests count commits, check the stored actor and pending event, and simulate a failure after saving but before commit. SQLite runs sequential retries. Both providers exercise version conflicts, rejected inputs, revoked sessions, day rollover and a second request with the same name. [Try the sequence in Postman](local-api.md#complete-a-beach-list-request).
+
 ## Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.

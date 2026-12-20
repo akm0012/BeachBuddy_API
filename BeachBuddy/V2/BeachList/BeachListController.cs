@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
@@ -17,6 +18,12 @@ public sealed class BeachListController(IAuthorizationService authorization) : A
 {
     private BeachListStore Store => HttpContext.RequestServices.GetRequiredService<BeachListStore>();
 
+    private static bool IsIdentity(string field) =>
+        field.StartsWith("requestedBy", StringComparison.OrdinalIgnoreCase) ||
+        field.StartsWith("completedBy", StringComparison.OrdinalIgnoreCase) ||
+        field.Equals("requester", StringComparison.OrdinalIgnoreCase) ||
+        field.Equals("requesterId", StringComparison.OrdinalIgnoreCase);
+
     [HttpPost("requests", Name = "createBeachListRequest")]
     [ProducesResponseType<BeachListItem>(201, "application/json")]
     [ProducesResponseType(400)]
@@ -27,8 +34,7 @@ public sealed class BeachListController(IAuthorizationService authorization) : A
         var access = await authorization.AuthorizeAsync(User, HttpContext, SessionCapabilities.Create);
         var caller = HttpContext.Features.Get<SessionAccess>()?.Session;
         if (!access.Succeeded || caller == null) return StatusCode(403);
-        if (input.Extra?.Keys.Any(CreateBeachListRequest.IsIdentity) == true ||
-            Request.Query.Keys.Any(CreateBeachListRequest.IsIdentity))
+        if (input.Extra?.Keys.Any(IsIdentity) == true || Request.Query.Keys.Any(IsIdentity))
             return StatusCode(403);
 
         var keys = Request.Headers["Idempotency-Key"];
@@ -50,6 +56,42 @@ public sealed class BeachListController(IAuthorizationService authorization) : A
         Response.Headers.CacheControl = "no-store";
         Response.Headers.ETag = $"\"{item.Version}\"";
         return Created($"{ApiV2.Prefix}/requests/{item.Id:D}", item);
+    }
+
+    [HttpPut("requests/{id:guid}/completion", Name = "completeBeachListRequest")]
+    [ProducesResponseType<BeachListItem>(200, "application/json")]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(404)]
+    [ProducesResponseType(409)]
+    [ProducesResponseType(412)]
+    [ProducesResponseType(500)]
+    public async Task<IActionResult> Complete(Guid id, CancellationToken cancellation)
+    {
+        var access = await authorization.AuthorizeAsync(User, HttpContext, SessionCapabilities.Complete);
+        var caller = HttpContext.Features.Get<SessionAccess>()?.Session;
+        if (!access.Succeeded || caller == null || Request.Query.Keys.Any(IsIdentity))
+            return StatusCode(403);
+
+        var versions = Request.Headers["X-Beach-Item-Version"];
+        if (versions.Count != 1 ||
+            !int.TryParse(versions[0], NumberStyles.None, CultureInfo.InvariantCulture, out var version) ||
+            version < 1 || Request.Query.Count != 0 ||
+            HttpContext.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
+            return BadRequest();
+
+        // The store checks completion before comparing versions, under the same lock as the write.
+        var result = await Store.CompleteAsync(caller, id, version, cancellation);
+        Response.Headers.CacheControl = "no-store";
+        return result.Status switch
+        {
+            ChangeStatus.Success => Ok(result.Item),
+            ChangeStatus.NotFound => NotFound(),
+            ChangeStatus.Stale => StatusCode(412),
+            ChangeStatus.Conflict => Conflict(),
+            ChangeStatus.Forbidden => StatusCode(403),
+            ChangeStatus.Invalid => BadRequest(),
+            _ => throw new InvalidOperationException("Unknown Beach List completion result.")
+        };
     }
 
     [HttpGet("requests", Name = "getBeachListBoard")]
