@@ -33,7 +33,7 @@ Verify both daylight saving transitions, a refresh across midnight with no inter
 
 Andrew suggested a swipe followed by confirmation. Target a single request by ID. In keeping with [retention](#completed-today-and-retention), treat delete as removing it from the shared list while retaining the record. There is no bulk clear or deletion by name.
 
-**Conflict example** — B tries to change A’s four towels to two just as C checks them off. If completion wins, reject the edit and refresh. The same rule protects a completed row from a late delete. If deletion wins, a stale check-off cannot restore the row. If an edit wins, show the revised quantity before retrying a stale change. These are proposed conflict checks for the API contract. [Repeating completion](0006-api-review.md#beach-list) preserves the original result without a second event. Request more towels with a new entry.
+**Conflict example** — B tries to change A’s four towels to two just as C checks them off. If completion wins, reject the edit and refresh. The same rule protects a completed row from a late delete. If deletion wins, a stale check-off cannot restore the row. If an edit wins, show the revised quantity before retrying a stale change. The [HTTP contract](../beach-list-v2.md#retries-and-conflicts) defines the outcomes for each race. [Repeating completion](0006-api-review.md#beach-list) preserves the original result without a second event. Request more towels with a new entry.
 
 ## Who acted and who requested the item
 

@@ -18,7 +18,89 @@ internal static class BeachListContract
         var operations = document.Paths!["/api/v2/requests"].Operations!;
         DescribeCreate(document, operations[HttpMethod.Post]);
         DescribeBoard(operations[HttpMethod.Get]);
+        var itemOperations = document.Paths["/api/v2/requests/{id}"].Operations!;
+        DescribeCorrections(document, itemOperations[HttpMethod.Patch], itemOperations[HttpMethod.Delete]);
         DescribeCompletion(document.Paths["/api/v2/requests/{id}/completion"].Operations![HttpMethod.Put]);
+    }
+
+    // Extension data exists only to reject unexpected fields. A partial edit has no defaults.
+    private static OpenApiSchema WriteFields(bool edit) => new()
+    {
+        Type = JsonSchemaType.Object, MinProperties = 1, AdditionalPropertiesAllowed = false,
+        Required = edit ? null : new HashSet<string> { "name" },
+        Properties = new Dictionary<string, IOpenApiSchema>
+        {
+            ["name"] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.String, MinLength = 1, Pattern = @"\S",
+                Description = "1–50 UTF-16 units after trimming outer whitespace. Interior spaces are preserved."
+            },
+            ["quantity"] = new OpenApiSchema
+            {
+                Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "99", Default = edit ? null : JsonValue.Create(1)
+            }
+        }
+    };
+
+    private static void DescribeCorrections(OpenApiDocument document, OpenApiOperation edit, OpenApiOperation remove)
+    {
+        const string policy = " A phone or shared tablet can change any member’s open request by ID. " +
+            "No query parameters. Missing or removed returns 404, completed returns 409, stale open item returns 412. " +
+            "Refresh and confirm again before sending a new version.";
+        edit.Summary = "Edit an open Beach List request";
+        edit.Description = "Requires beachList.edit. Send name, quantity or both. Omitted fields keep their values. " +
+            "Nulls fail validation. The original requester and creation time stay the same." + policy;
+        remove.Summary = "Remove an open Beach List request";
+        remove.Description = "Requires beachList.delete. Confirm removal on the client first. Send no body." + policy;
+        foreach (var operation in new[] { edit, remove })
+        {
+            var parameters = operation.Parameters!;
+            parameters.OfType<OpenApiParameter>().Single(p => p.Name == "id").Example =
+                "30000000-0000-0000-0000-000000000011";
+            parameters.Add(new OpenApiParameter
+            {
+                Name = "If-Match", In = ParameterLocation.Header, Required = true,
+                Description = "One quoted item version. Weak board tags, wildcards and lists return 400.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String, Pattern = "^\"[1-9][0-9]*\"$" },
+                Example = operation == edit ? "\"1\"" : "\"2\""
+            });
+        }
+
+        document.Components!.Schemas!["EditBeachListRequest"] = WriteFields(edit: true);
+        edit.RequestBody = new OpenApiRequestBody
+        {
+            Required = true,
+            Content = new Dictionary<string, OpenApiMediaType>
+            {
+                ["application/json"] = new()
+                {
+                    Schema = new OpenApiSchemaReference("EditBeachListRequest", document),
+                    Examples = new Dictionary<string, IOpenApiExample>
+                    {
+                        ["ice"] = Example("edit-ice", "Change only the quantity")
+                    }
+                }
+            }
+        };
+        var ok = (OpenApiResponse)edit.Responses!["200"];
+        ok.Description = "Current item. An unchanged edit keeps the same version and emits no event.";
+        ok.Headers = new Dictionary<string, IOpenApiHeader>
+        {
+            ["ETag"] = new OpenApiHeader
+            {
+                Required = true, Description = "Strong item version after the edit.",
+                Schema = new OpenApiSchema { Type = JsonSchemaType.String }, Example = "\"2\""
+            }
+        };
+        ok.Content!["application/json"].Examples = new Dictionary<string, IOpenApiExample>
+        {
+            ["ice"] = Example("ice-edited", "Member 6 corrected Member 5’s quantity")
+        };
+        edit.Responses["400"] = InvalidFields(document, "Missing or invalid If-Match, empty patch or unexpected field (invalidRequest).");
+        remove.Responses!["204"] = new OpenApiResponse
+        {
+            Description = "Removed from the board. The record is retained. A repeat returns 404."
+        };
     }
 
     private static void DescribeCompletion(OpenApiOperation complete)
@@ -117,23 +199,7 @@ internal static class BeachListContract
             }
         ];
 
-        // The binder retains unknown fields to reject identity overrides. They are never valid inputs.
-        document.Components!.Schemas!["CreateBeachListRequest"] = new OpenApiSchema
-        {
-            Type = JsonSchemaType.Object, Required = new HashSet<string> { "name" }, AdditionalPropertiesAllowed = false,
-            Properties = new Dictionary<string, IOpenApiSchema>
-            {
-                ["name"] = new OpenApiSchema
-                {
-                    Type = JsonSchemaType.String, MinLength = 1, Pattern = @"\S",
-                    Description = "1–50 UTF-16 units after trimming outer whitespace. Interior spaces are preserved."
-                },
-                ["quantity"] = new OpenApiSchema
-                {
-                    Type = JsonSchemaType.Integer, Minimum = "1", Maximum = "99", Default = 1
-                }
-            }
-        };
+        document.Components!.Schemas!["CreateBeachListRequest"] = WriteFields(edit: false);
         create.RequestBody = new OpenApiRequestBody
         {
             Required = true,
@@ -170,10 +236,14 @@ internal static class BeachListContract
             ["towels"] = Example("towels-open", "Two towels from Member 6"),
             ["ice"] = Example("ice-open", "One ice request from Member 5")
         };
-        create.Responses["400"] = new OpenApiResponse
+        create.Responses["400"] = InvalidFields(document, "Invalid key or unexpected field (invalidRequest). The key remains available.");
+    }
+
+    private static OpenApiResponse InvalidFields(OpenApiDocument document, string description) =>
+        new OpenApiResponse
         {
-            Description = "Invalid key or unexpected field (invalidRequest), malformed JSON or incompatible type " +
-                "(invalidJson), or invalid name or quantity (validationFailed). The key remains available.",
+            Description = description + " Malformed JSON or incompatible types return invalidJson. " +
+                "Invalid names or quantities return validationFailed.",
             Content = new Dictionary<string, OpenApiMediaType>
             {
                 ["application/problem+json"] = new()
@@ -183,7 +253,6 @@ internal static class BeachListContract
                 }
             }
         };
-    }
 
     private static OpenApiExample Example(string name, string summary) => new()
     {

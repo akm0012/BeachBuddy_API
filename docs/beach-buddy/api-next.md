@@ -28,9 +28,9 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
 | `GET /requests?view=board` | Available [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
 | `POST /requests` | Implemented. [Create](beach-list-v2.md#write-fields) with a name and optional quantity of 1–99. The session supplies the requester. Retry the same submission with its original key. |
-| `PATCH /requests/{id}` | Any member may correct an open item’s name or quantity. Preserve the requester and check the item version. |
+| `PATCH /requests/{id}` | Implemented. Any member can [edit an open request](beach-list-v2.md#edit-and-remove-an-open-request) with `If-Match`. Preserve the requester. |
 | `PUT /requests/{id}/completion` | Implemented. [Permanent completion](beach-list-v2.md#complete-a-request) preserves the requester, first completion time and completing member on retries. |
-| `DELETE /requests/{id}` | Remove one open item by ID with confirmation and a version check. Retain history. |
+| `DELETE /requests/{id}` | Implemented. Confirm on the client, then remove one open item by ID with `If-Match`. Retain history. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
 | `POST /games/{gameId}/members/{memberId}/adjustments` | Any member or authorized shared tablet may adjust the target member’s score. Use a signed nonzero integer, idempotency key and atomic update with a zero floor and upper bound. 200 revised score and revision. 409 if invalid for current total. |
@@ -45,7 +45,7 @@ If member A sets B’s reminder, the request path identifies B and the session i
 
 ### Synthetic request example
 
-Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). Board reads, creation and completion are available. Editing and removal remain planned. See [OpenAPI](openapi.md) for the available operations.
+Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). Board reads, creation, completion, edits and removal are available locally. See [OpenAPI](openapi.md) for the available operations.
 
 ## Delivery contract
 

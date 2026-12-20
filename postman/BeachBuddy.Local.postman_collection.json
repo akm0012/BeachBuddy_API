@@ -7118,6 +7118,1748 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Beach List Edit & Delete",
+      "description": "Run 01–18 once in order on a fresh local host. Correct one of two ice requests. Step 14 shows the new quantity for confirmation. Only the item created in step 03 can be removed from this disposable board.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const url = pm.variables.replaceIn(pm.request.url.toString());",
+              "if (!url.startsWith('http://localhost:30092/api/v2/')) {",
+              "    pm.execution.skipRequest();",
+              "    throw new Error('Only local V2 requests are allowed.');",
+              "}",
+              "if (pm.request.method === 'DELETE') {",
+              "    const id = pm.collectionVariables.get('bb67Id');",
+              "    if (!/^[0-9a-f-]{36}$/.test(id) || url !== 'http://localhost:30092/api/v2/requests/' + id) {",
+              "        pm.execution.skipRequest();",
+              "        throw new Error('Only the temporary request from step 03 can be removed.');",
+              "    }",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('No notification delivery', () => {",
+              "    const count = pm.response.headers.get('X-Local-Event-Count');",
+              "    pm.expect(count).to.match(/^\\d+$/);",
+              "    if (pm.info.requestName.startsWith('01 ')) pm.collectionVariables.set('bb67Events', count);",
+              "    pm.expect(count).to.equal(pm.collectionVariables.get('bb67Events'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 · Sign in on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=personal"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('bb67PhoneProof');",
+                  "pm.collectionVariables.set('bb67PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 195));",
+                  "pm.collectionVariables.set('bb67PhoneKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());",
+                  "for (const key of ['Tag', 'Revision', 'Id', 'Original', 'Duplicate', 'Edited', 'ConfirmedTag']) pm.collectionVariables.unset('bb67' + key);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · personal session can edit and remove requests', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session.mode).to.equal('personal');",
+                  "    pm.expect(session.capabilities).to.include.members(['beachList.edit', 'beachList.delete']);",
+                  "    pm.expect(session.sessionProof).to.have.lengthOf(43);",
+                  "    pm.collectionVariables.set('bb67PhoneProof', session.sessionProof);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Sign in on the shared tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=shared"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('bb67TabletProof');",
+                  "pm.collectionVariables.set('bb67TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 115));",
+                  "pm.collectionVariables.set('bb67TabletKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · shared session can edit and remove requests', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session.mode).to.equal('shared');",
+                  "    pm.expect(session.capabilities).to.include.members(['beachList.edit', 'beachList.delete']);",
+                  "    pm.expect(session.sessionProof).to.have.lengthOf(43);",
+                  "    pm.collectionVariables.set('bb67TabletProof', session.sessionProof);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Request ice on the tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67TabletProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb67TabletKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Ice  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 · separate ice request from Member 5', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.name).to.equal('Ice');",
+                  "    pm.expect(item.quantity).to.equal(1);",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(item.requestedBy.displayName).to.equal('Member 5');",
+                  "    pm.collectionVariables.set('bb67Id', item.id);",
+                  "    pm.collectionVariables.set('bb67Original', JSON.stringify(item));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67TabletProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb67TabletKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  Ice  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000011"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000011\",\n  \"name\": \"Ice\",\n  \"quantity\": 1,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000002\",\n    \"displayName\": \"Member 5\",\n    \"photoUrl\": null\n  },\n  \"createdAt\": \"2026-07-16T14:25:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "04 · Request ice again on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb67PhoneKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Ice  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 · separate ice request from Member 6', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.name).to.equal('Ice');",
+                  "    pm.expect(item.quantity).to.equal(1);",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(item.requestedBy.displayName).to.equal('Member 6');",
+                  "    pm.expect(item.id).not.to.equal(pm.collectionVariables.get('bb67Id'));",
+                  "    pm.collectionVariables.set('bb67Duplicate', JSON.stringify(item));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb67PhoneKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  Ice  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000012"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000012\",\n  \"name\": \"Ice\",\n  \"quantity\": 1,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000001\",\n    \"displayName\": \"Member 6\",\n    \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n  },\n  \"createdAt\": \"2026-07-16T14:26:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "05 · Save both open requests and the board tag",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · Save both open requests and the board tag', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    const other = JSON.parse(pm.collectionVariables.get('bb67Duplicate'));",
+                  "    const id = pm.collectionVariables.get('bb67Id');",
+                  "    const rows = board.open.filter(row => row.id === id);",
+                  "    pm.expect(board.open.filter(row => row.id === other.id)).to.eql([other]);",
+                  "    pm.expect(board.completedToday.some(row => row.id === id)).to.be.false;",
+                  "    pm.expect(rows).to.eql([JSON.parse(pm.collectionVariables.get('bb67Original'))]);",
+                  "    pm.collectionVariables.set('bb67Revision', String(board.revision));",
+                  "    pm.collectionVariables.set('bb67Tag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-0\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"revision\": 2,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000012\",\n      \"name\": \"Ice\",\n      \"quantity\": 1,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000001\",\n        \"displayName\": \"Member 6\",\n        \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n      },\n      \"createdAt\": \"2026-07-16T14:26:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    },\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000011\",\n      \"name\": \"Ice\",\n      \"quantity\": 1,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000002\",\n        \"displayName\": \"Member 5\",\n        \"photoUrl\": null\n      },\n      \"createdAt\": \"2026-07-16T14:25:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    }\n  ],\n  \"completedToday\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "06 · Omit the item version",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 · invalidRequest', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(400);",
+                  "    pm.expect(problem.code).to.equal('invalidRequest');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"invalidRequest\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "07 · Reject blank name and quantity 100",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"quantity\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 · validationFailed', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(400);",
+                  "    pm.expect(problem.code).to.equal('validationFailed');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "    pm.expect(problem.errors).to.have.keys('name', 'quantity');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"   \",\n  \"quantity\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"validationFailed\",\n  \"correlationId\": \"00000000000000000000000000000400\",\n  \"errors\": {\n    \"name\": [\n      \"Invalid value.\"\n    ],\n    \"quantity\": [\n      \"Invalid value.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "08 · Reject a requester override",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2,\n  \"requestedBy\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 · forbidden', () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(403);",
+                  "    pm.expect(problem.code).to.equal('forbidden');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2,\n  \"requestedBy\": null\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"code\": \"forbidden\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "09 · Keep the completed beach chair locked",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/30000000-0000-0000-0000-000000000002",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 · conflict', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(409);",
+                  "    pm.expect(problem.code).to.equal('conflict');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Conflict",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/30000000-0000-0000-0000-000000000002",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"code\": \"conflict\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "10 · Correct the tablet quantity on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · only quantity and item version changed', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const item = pm.response.json();",
+                  "    const original = JSON.parse(pm.collectionVariables.get('bb67Original'));",
+                  "    pm.expect(item).to.eql(Object.assign({}, original, { quantity: 2, version: 2 }));",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"2\"');",
+                  "    pm.collectionVariables.set('bb67Edited', JSON.stringify(item));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "\"2\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000011\",\n  \"name\": \"Ice\",\n  \"quantity\": 2,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000002\",\n    \"displayName\": \"Member 5\",\n    \"photoUrl\": null\n  },\n  \"createdAt\": \"2026-07-16T14:25:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "11 · Repeat the old edit after a lost response",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('412 · preconditionFailed', () => {",
+                  "    pm.response.to.have.status(412);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(412);",
+                  "    pm.expect(problem.code).to.equal('preconditionFailed');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Precondition Failed",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Precondition Failed",
+              "code": 412,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Precondition Failed\",\n  \"status\": 412,\n  \"code\": \"preconditionFailed\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "12 · Keep the current quantity without another change",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"2\""
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · only quantity and item version changed', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const item = pm.response.json();",
+                  "    const original = JSON.parse(pm.collectionVariables.get('bb67Original'));",
+                  "    pm.expect(item).to.eql(Object.assign({}, original, { quantity: 2, version: 2 }));",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"2\"');",
+                  "    pm.collectionVariables.set('bb67Edited', JSON.stringify(item));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "OK",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"2\""
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "\"2\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000011\",\n  \"name\": \"Ice\",\n  \"quantity\": 2,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000002\",\n    \"displayName\": \"Member 5\",\n    \"photoUrl\": null\n  },\n  \"createdAt\": \"2026-07-16T14:25:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "13 · Try removing with the stale tablet version",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67TabletProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "\"1\""
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('412 · preconditionFailed', () => {",
+                  "    pm.response.to.have.status(412);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(412);",
+                  "    pm.expect(problem.code).to.equal('preconditionFailed');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Precondition Failed",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67TabletProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "\"1\""
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+              },
+              "status": "Precondition Failed",
+              "code": 412,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Precondition Failed\",\n  \"status\": 412,\n  \"code\": \"preconditionFailed\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "14 · Review Ice × 2 on the tablet before confirming",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67TabletProof}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{bb67Tag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · Review Ice × 2 on the tablet before confirming', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    const other = JSON.parse(pm.collectionVariables.get('bb67Duplicate'));",
+                  "    const id = pm.collectionVariables.get('bb67Id');",
+                  "    const rows = board.open.filter(row => row.id === id);",
+                  "    pm.expect(board.open.filter(row => row.id === other.id)).to.eql([other]);",
+                  "    pm.expect(board.completedToday.some(row => row.id === id)).to.be.false;",
+                  "    pm.expect(rows).to.eql([JSON.parse(pm.collectionVariables.get('bb67Edited'))]);",
+                  "    pm.collectionVariables.set('bb67ConfirmedTag', '\"' + rows[0].version + '\"');",
+                  "    pm.expect(board.revision).to.equal(Number(pm.collectionVariables.get('bb67Revision')) + 1);",
+                  "    pm.expect(tag).not.to.equal(pm.collectionVariables.get('bb67Tag'));",
+                  "    pm.collectionVariables.set('bb67Tag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67TabletProof}}"
+                  },
+                  {
+                    "key": "If-None-Match",
+                    "value": "{{bb67Tag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"revision\": 3,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000012\",\n      \"name\": \"Ice\",\n      \"quantity\": 1,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000001\",\n        \"displayName\": \"Member 6\",\n        \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n      },\n      \"createdAt\": \"2026-07-16T14:26:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    },\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000011\",\n      \"name\": \"Ice\",\n      \"quantity\": 2,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000002\",\n        \"displayName\": \"Member 5\",\n        \"photoUrl\": null\n      },\n      \"createdAt\": \"2026-07-16T14:25:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 2\n    }\n  ],\n  \"completedToday\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "15 · Reject removal without a session proof",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{bb67ConfirmedTag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 · authenticationRequired', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(401);",
+                  "    pm.expect(problem.code).to.equal('authenticationRequired');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Unauthorized",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{bb67ConfirmedTag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"code\": \"authenticationRequired\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\",\n  \"detail\": \"no seagulls allowed in v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "16 · Confirm removal of the reviewed request",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67TabletProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{bb67ConfirmedTag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 · removed only the reviewed ID, no response body', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "    pm.expect(pm.response.text()).to.equal('');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67TabletProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{bb67ConfirmedTag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "17 · Repeat removal after a lost response",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67TabletProof}}"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{bb67ConfirmedTag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 · notFound', () => {",
+                  "    pm.response.to.have.status(404);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    const problem = pm.response.json();",
+                  "    pm.expect(problem.status).to.equal(404);",
+                  "    pm.expect(problem.code).to.equal('notFound');",
+                  "    pm.expect(problem.correlationId).to.match(/^[a-f0-9]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Not Found",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67TabletProof}}"
+                  },
+                  {
+                    "key": "If-Match",
+                    "value": "{{bb67ConfirmedTag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests/{{bb67Id}}"
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Not Found\",\n  \"status\": 404,\n  \"code\": \"notFound\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "18 · Refresh the phone and find the untouched duplicate",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb67PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb67PhoneProof}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{bb67Tag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 · Refresh the phone and find the untouched duplicate', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    const other = JSON.parse(pm.collectionVariables.get('bb67Duplicate'));",
+                  "    const id = pm.collectionVariables.get('bb67Id');",
+                  "    const rows = board.open.filter(row => row.id === id);",
+                  "    pm.expect(board.open.filter(row => row.id === other.id)).to.eql([other]);",
+                  "    pm.expect(board.completedToday.some(row => row.id === id)).to.be.false;",
+                  "    pm.expect(rows).to.be.empty;",
+                  "    pm.expect(board.revision).to.equal(Number(pm.collectionVariables.get('bb67Revision')) + 2);",
+                  "    pm.expect(tag).not.to.equal(pm.collectionVariables.get('bb67Tag'));",
+                  "    pm.collectionVariables.set('bb67Tag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb67PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb67PhoneProof}}"
+                  },
+                  {
+                    "key": "If-None-Match",
+                    "value": "{{bb67Tag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-2\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                },
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"revision\": 4,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000012\",\n      \"name\": \"Ice\",\n      \"quantity\": 1,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000001\",\n        \"displayName\": \"Member 6\",\n        \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n      },\n      \"createdAt\": \"2026-07-16T14:26:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    }\n  ],\n  \"completedToday\": []\n}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
