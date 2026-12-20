@@ -19,15 +19,6 @@ public class BeachListCompletionTests(TestDatabase database)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 0, 0, TimeSpan.Zero) };
 
-    private static async Task<JsonObject> Complete(HttpClient client, Guid id, string version = "1")
-    {
-        using var response = await Put(client, id, version);
-        response.StatusCode.ShouldBe(OK);
-        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
-        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        return (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
-    }
-
     [Fact]
     public async Task Complete_TabletThenBothRetry_PreservesFirstResultAndMatchesMobileExample()
     {

@@ -20,6 +20,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | Where should V2 endpoints go and how are they protected? | [API V2 foundation](api-v2-foundation.md) |
 | How do I sign in, renew or revoke one phone or tablet? | [Personal and shared V2 sessions](personal-sessions.md) |
 | How do both clients load members and photos without extra startup calls? | [V2 roster and Room guidance](decisions/0010-v2-roster.md) |
+| How can I test two phones and a shared tablet? | [Postman walkthrough](local-api.md#beach-list-end-to-end) and [automated workflows](testing.md#beach-list-workflows) |
 | How should Android and iOS implement the Beach List? | [Beach List operations and mobile examples](beach-list-v2.md) |
 | How are list changes saved and rolled back? | [Beach List storage and pending events](decisions/0012-beach-list-storage.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |

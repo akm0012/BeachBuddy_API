@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using BeachBuddy.Entities;
@@ -18,21 +17,6 @@ public class BeachListBoardTests(TestDatabase database)
     private const string Board = Path + "?view=board";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 0, 0, TimeSpan.Zero) };
-
-    private static async Task<(JsonNode Body, string Tag)> Read(HttpClient client, string? tag = null)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Get, Board);
-        if (tag != null) request.Headers.IfNoneMatch.ParseAdd(tag);
-        using var response = await client.SendAsync(request, Token);
-        response.StatusCode.ShouldBe(OK);
-        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
-        response.Headers.CacheControl!.Private.ShouldBeTrue();
-        response.Headers.CacheControl.NoCache.ShouldBeTrue();
-        response.Headers.ETag!.IsWeak.ShouldBeTrue();
-        var next = response.Headers.ETag.ToString();
-        next.ShouldNotBe(tag);
-        return ((await response.Content.ReadFromJsonAsync<JsonNode>(Token))!, next);
-    }
 
     [Fact]
     public async Task Board_PhoneMissesTabletChangesAndMidnight_MatchesAllFourMobileExamples()
