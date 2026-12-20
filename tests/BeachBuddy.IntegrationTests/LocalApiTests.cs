@@ -157,7 +157,7 @@ public class LocalApiTests
     }
 
     [Fact]
-    public async Task Board_LoopbackAllowsOnlyReadsAndMatchesThePublishedContract()
+    public async Task Board_LoopbackMatchesThePublishedContractAndBlocksOtherMethods()
     {
         await using var api = await LocalApi.StartAsync(0);
         using var client = Connect(api);
@@ -192,8 +192,59 @@ public class LocalApiTests
         ContractChecks.CheckExample(media["schema"], board, schemas.ToJsonString());
         board["open"]!.AsArray().Select(r => r!["name"]!.ToString()).ShouldBe(["Ice", "Towels"]);
         response.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
-        using var blocked = await client.PostAsync(path, null, Cancellation);
+        using var blocked = await client.PutAsync(path, null, Cancellation);
         blocked.StatusCode.ShouldBe(NotFound);
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Create_LoopbackChecksThePublishedKeyExamplesAndValidationProblem()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        const string path = "/api/v2/requests";
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        var post = doc["paths"]![path]!["post"]!;
+        post["operationId"]!.ToString().ShouldBe("createBeachListRequest");
+        var key = post["parameters"]!.AsArray().Single()!;
+        key["name"]!.ToString().ShouldBe("Idempotency-Key");
+        key["in"]!.ToString().ShouldBe("header");
+        key["required"]!.GetValue<bool>().ShouldBeTrue();
+        var responses = post["responses"]!;
+        responses["409"]!["$ref"]!.ToString().ShouldBe("#/components/responses/Conflict");
+        responses["415"]!["$ref"]!.ToString().ShouldBe("#/components/responses/UnsupportedMediaType");
+        var headers = responses["201"]!["headers"]!;
+        headers["ETag"]!["required"]!.GetValue<bool>().ShouldBeTrue();
+        headers["ETag"]!["example"]!.ToString().ShouldBe("\"1\"");
+        headers["Location"]!["required"]!.GetValue<bool>().ShouldBeTrue();
+
+        var input = post["requestBody"]!["content"]!["application/json"]!;
+        var schemas = doc["components"]!["schemas"]!.ToJsonString();
+        await BeachListClient.SignIn(client);
+        client.DefaultRequestHeaders.Add("Idempotency-Key", key["example"]!.ToString());
+        foreach (var example in new[] { "create-invalid", "create-for-another" })
+        {
+            var file = Path.Combine(AppContext.BaseDirectory, "Examples", "BeachList", example + ".json");
+            var bad = JsonNode.Parse(await File.ReadAllTextAsync(file, Cancellation));
+            Should.Throw<InvalidDataException>(() => ContractChecks.CheckExample(input["schema"], bad, schemas));
+            using var rejected = await client.PostAsJsonAsync(path, bad, Cancellation);
+            if (example == "create-for-another")
+            {
+                await rejected.CheckProblem(Forbidden, "forbidden");
+                continue;
+            }
+            var problem = await rejected.CheckProblem(BadRequest, "validationFailed");
+            var expected = responses["400"]!["content"]!["application/problem+json"]!["example"]!;
+            expected["correlationId"] = problem.GetProperty("correlationId").GetString();
+            JsonNode.DeepEquals(expected, JsonNode.Parse(problem.GetRawText())).ShouldBeTrue();
+        }
+
+        var body = input["examples"]!["towels"]!["value"];
+        using var response = await client.PostAsJsonAsync(path, body, Cancellation);
+        response.StatusCode.ShouldBe(Created);
+        var item = await response.Content.ReadFromJsonAsync<JsonObject>(Cancellation);
+        ContractChecks.CheckExample(responses["201"]!["content"]!["application/json"]!["schema"], item, schemas);
+        response.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
         api.UnexpectedCalls.ShouldBe(0);
     }
 

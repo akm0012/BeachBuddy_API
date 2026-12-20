@@ -8,7 +8,7 @@
 
 A phone asks for two towels. The database saves the request, the original response for retries and one pending creation event at revision 1. If the connection drops after commit, the same submission returns the original item. A tablet checking it off advances the board to revision 2. A second check-off returns the first completion. Refreshing the board will work even if nobody ever delivers either event.
 
-The [store](../../../BeachBuddy/V2/BeachList/BeachListStore.cs) is internal. Each command runs in a fresh request scope with the authenticated session and a server clock. Future write handlers must verify the active session and named capability, bind input and translate the result into the [documented responses](../beach-list-v2.md#http-operations). The store returns a display projection, never an EF entity. The [board read](../beach-list-v2.md#refresh-and-local-storage) takes a consistent snapshot without appending events or claiming legacy rows. No worker, SMS action or push send runs on refresh.
+The [store](../../../BeachBuddy/V2/BeachList/BeachListStore.cs) is internal. Each command runs in a fresh request scope with the authenticated session and a server clock. The [create handler](../../../BeachBuddy/V2/BeachList/BeachListController.cs) checks the session and capability, validates the key and body and translates the result into the [documented responses](../beach-list-v2.md#http-operations). The store returns a display projection, never an EF entity. The [board read](../beach-list-v2.md#refresh-and-local-storage) takes a consistent snapshot without appending events or claiming legacy rows. No worker, SMS action or push send runs on refresh.
 
 | Storage | How it works |
 |---|---|

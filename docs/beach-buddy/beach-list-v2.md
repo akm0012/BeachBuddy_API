@@ -2,7 +2,7 @@
 
 **API V2 · [#62 · Beach List contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62)**
 
-**Available for local review** — `GET /api/v2/requests?view=board` works for personal and shared sessions. [Try the board in Postman](local-api.md#read-the-beach-list-board). Creation, completion, editing and deletion are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
+**Available for local review** — Personal and shared sessions can [read the board](local-api.md#read-the-beach-list-board) and [create and retry requests in Postman](local-api.md#create-a-beach-list-request). Completion, editing and deletion are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
 
 [Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#beach-list-examples)
 
@@ -106,7 +106,7 @@ Break ties in each section by ascending ordinal comparison of the lowercase ID s
 
 ## Retries and conflicts
 
-**A lost create response.** Generate a fresh lowercase UUID for `Idempotency-Key` once per intentional submission, as in the [phone example](#two-towels-over-http). Save it with the submitted body before sending. Scope it to the signed-in member and create operation. Within **24 hours of first commit**, identical retries return the original 201, body, location and tag even if the row has since changed. Refresh to obtain current state. The window never slides.
+**A lost create response.** Generate one fresh, nonzero, lowercase hyphenated UUID for `Idempotency-Key` per intentional submission, as in the [phone example](#two-towels-over-http). Send exactly one key header and no query parameters. Save it with the submitted body before sending. The server scopes the key to the member and create operation across sessions. It checks both credentials and `beachList.create` again on every retry. Within **24 hours of first commit**, identical retries return the original 201, body, location and tag even if the row has since changed. Refresh to obtain current state. The window never slides.
 
 Compare the validated, trimmed name and effective quantity. JSON field order and an omitted default quantity have no effect. The same key with different effective input gives 409. A fresh key can create another request with the same name. Serialize simultaneous uses of a key so only one create wins. A rejected or rolled-back attempt consumes no key. After the window, the server may forget the key. The client must refresh and ask before starting a new submission when the original outcome is uncertain.
 

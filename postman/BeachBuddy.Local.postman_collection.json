@@ -4109,6 +4109,1537 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Beach List Create",
+      "description": "Start a fresh isolated host. Run 01–14 in order. Sign-in prepares a fresh key for each device. Compare 05 with 06 and 12 with 13. Only two new items should appear, even with the same names as older entries.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const url = pm.variables.replaceIn(pm.request.url.toString());",
+              "if (!url.startsWith('http://localhost:30092/api/v2/')) {",
+              "    pm.execution.skipRequest();",
+              "    throw new Error('Only local V2 requests are allowed.');",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "01 · Sign in on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=personal"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('bb65PhoneProof');",
+                  "pm.collectionVariables.unset('bb65PhoneItem');",
+                  "pm.collectionVariables.set('bb65PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 145));",
+                  "pm.collectionVariables.set('bb65PhoneKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());",
+                  "pm.collectionVariables.unset('bb65BoardTag');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 without a notification send', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.collectionVariables.set('bb65Events', count);",
+                  "});",
+                  "pm.test('Sign in with permission to create', () => {",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session.mode).to.equal('personal');",
+                  "    pm.expect(session.capabilities).to.include('beachList.create');",
+                  "    pm.expect(session.sessionProof).to.have.lengthOf(43);",
+                  "    pm.collectionVariables.set('bb65PhoneProof', session.sessionProof);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Save the starting board tag",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 without a notification send', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Board revision 0 with 0 new items', () => {",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    pm.expect(board.revision).to.equal(0);",
+                  "    pm.expect(board.open).to.have.lengthOf(2);",
+                  "    pm.collectionVariables.set('bb65BoardTag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-0\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                }
+              ],
+              "body": "{\n  \"revision\": 0,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [],\n  \"completedToday\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "03 · Reject a missing retry key",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 without a notification send', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Problem Details for invalidRequest', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.false;",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.code).to.equal('invalidRequest');",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.correlationId).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"invalidRequest\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "04 · Show both field errors",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65PhoneKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"quantity\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400 without a notification send', () => {",
+                  "    pm.response.to.have.status(400);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Problem Details for validationFailed', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.false;",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.code).to.equal('validationFailed');",
+                  "    pm.expect(error.status).to.equal(400);",
+                  "    pm.expect(error.correlationId).to.match(/^[0-9a-f]{32}$/);",
+                  "    pm.expect(error.errors).to.eql({ name: ['Invalid value.'], quantity: ['Invalid value.'] });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65PhoneKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"   \",\n  \"quantity\": 100\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"code\": \"validationFailed\",\n  \"correlationId\": \"00000000000000000000000000000400\",\n  \"errors\": {\n    \"name\": [\n      \"Invalid value.\"\n    ],\n    \"quantity\": [\n      \"Invalid value.\"\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "05 · Request two towels",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65PhoneKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 without a notification send', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Open item credited to the signed-in member', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.id).to.match(/^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$/);",
+                  "    pm.expect(item.name).to.equal('Towels');",
+                  "    pm.expect(item.quantity).to.equal(2);",
+                  "    pm.expect(item.requestedBy).to.eql({\"id\": \"10000000-0000-0000-0000-000000000001\", \"displayName\": \"Member 6\", \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"});",
+                  "    pm.expect(item.createdAt).to.match(/Z$/);",
+                  "    pm.expect(item.completedAt).to.be.null;",
+                  "    pm.expect(item.completedBy).to.be.null;",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.collectionVariables.set('bb65PhoneItem', JSON.stringify(item));",
+                  "});",
+                  "pm.test('Item Location and strong version tag', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/v2/requests/' + pm.response.json().id);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65PhoneKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000010"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000010\",\n  \"name\": \"Towels\",\n  \"quantity\": 2,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000001\",\n    \"displayName\": \"Member 6\",\n    \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n  },\n  \"createdAt\": \"2026-07-16T14:00:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "06 · Retry after a lost response",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65PhoneKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 without a notification send', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Replay exactly the original item', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.id).to.match(/^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$/);",
+                  "    pm.expect(item.name).to.equal('Towels');",
+                  "    pm.expect(item.quantity).to.equal(2);",
+                  "    pm.expect(item.requestedBy).to.eql({\"id\": \"10000000-0000-0000-0000-000000000001\", \"displayName\": \"Member 6\", \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"});",
+                  "    pm.expect(item.createdAt).to.match(/Z$/);",
+                  "    pm.expect(item.completedAt).to.be.null;",
+                  "    pm.expect(item.completedBy).to.be.null;",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.expect(item).to.eql(JSON.parse(pm.collectionVariables.get('bb65PhoneItem')));",
+                  "});",
+                  "pm.test('Item Location and strong version tag', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/v2/requests/' + pm.response.json().id);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65PhoneKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000010"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000010\",\n  \"name\": \"Towels\",\n  \"quantity\": 2,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000001\",\n    \"displayName\": \"Member 6\",\n    \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n  },\n  \"createdAt\": \"2026-07-16T14:00:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "07 · Reject a changed quantity on the same key",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65PhoneKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 409 without a notification send', () => {",
+                  "    pm.response.to.have.status(409);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Problem Details for conflict', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.false;",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.code).to.equal('conflict');",
+                  "    pm.expect(error.status).to.equal(409);",
+                  "    pm.expect(error.correlationId).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65PhoneKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Towels\",\n  \"quantity\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Conflict\",\n  \"status\": 409,\n  \"code\": \"conflict\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "08 · Find one new towels request",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{bb65BoardTag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 without a notification send', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Board revision 1 with 1 new items', () => {",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    pm.expect(board.revision).to.equal(1);",
+                  "    pm.expect(board.open).to.have.lengthOf(3);",
+                  "    pm.expect(tag).not.to.equal(pm.collectionVariables.get('bb65BoardTag'));",
+                  "    for (const variable of [\"bb65PhoneItem\"]) {",
+                  "        const item = JSON.parse(pm.collectionVariables.get(variable));",
+                  "        pm.expect(board.open.filter(row => row.id === item.id)).to.eql([item]);",
+                  "    }",
+                  "    pm.collectionVariables.set('bb65BoardTag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "If-None-Match",
+                    "value": "{{bb65BoardTag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                }
+              ],
+              "body": "{\n  \"revision\": 1,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000010\",\n      \"name\": \"Towels\",\n      \"quantity\": 2,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000001\",\n        \"displayName\": \"Member 6\",\n        \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n      },\n      \"createdAt\": \"2026-07-16T14:00:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    }\n  ],\n  \"completedToday\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "09 · Sign in on the shared tablet",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65TabletLogin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/sessions?mode=shared"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('bb65TabletProof');",
+                  "pm.collectionVariables.unset('bb65TabletItem');",
+                  "pm.collectionVariables.set('bb65TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 45));",
+                  "pm.collectionVariables.set('bb65TabletKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 without a notification send', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Sign in with permission to create', () => {",
+                  "    const session = pm.response.json();",
+                  "    pm.expect(session.mode).to.equal('shared');",
+                  "    pm.expect(session.capabilities).to.include('beachList.create');",
+                  "    pm.expect(session.sessionProof).to.have.lengthOf(43);",
+                  "    pm.collectionVariables.set('bb65TabletProof', session.sessionProof);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 · Reject a requester override",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65TabletProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65TabletKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ice\",\n  \"requestedBy\": \"10000000-0000-0000-0000-000000000001\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403 without a notification send', () => {",
+                  "    pm.response.to.have.status(403);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Problem Details for forbidden', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.false;",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.code).to.equal('forbidden');",
+                  "    pm.expect(error.status).to.equal(403);",
+                  "    pm.expect(error.correlationId).to.match(/^[0-9a-f]{32}$/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Forbidden",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65TabletProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65TabletKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ice\",\n  \"requestedBy\": \"10000000-0000-0000-0000-000000000001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Forbidden\",\n  \"status\": 403,\n  \"code\": \"forbidden\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "11 · Require a session proof",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65TabletLogin}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65TabletKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Ice  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401 without a notification send', () => {",
+                  "    pm.response.to.have.status(401);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Problem Details for authenticationRequired', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+                  "    pm.expect(pm.response.headers.has('Location')).to.be.false;",
+                  "    pm.expect(pm.response.headers.has('ETag')).to.be.false;",
+                  "    const error = pm.response.json();",
+                  "    pm.expect(error.code).to.equal('authenticationRequired');",
+                  "    pm.expect(error.status).to.equal(401);",
+                  "    pm.expect(error.correlationId).to.match(/^[0-9a-f]{32}$/);",
+                  "    pm.expect(pm.response.headers.get('WWW-Authenticate')).to.equal('Bearer');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Unauthorized",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65TabletLogin}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65TabletKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  Ice  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/problem+json"
+                },
+                {
+                  "key": "WWW-Authenticate",
+                  "value": "Bearer"
+                }
+              ],
+              "body": "{\n  \"type\": \"about:blank\",\n  \"title\": \"Unauthorized\",\n  \"status\": 401,\n  \"code\": \"authenticationRequired\",\n  \"correlationId\": \"0123456789abcdef0123456789abcdef\",\n  \"detail\": \"no seagulls allowed in v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "12 · Request ice with the default quantity",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65TabletProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65TabletKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Ice  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 without a notification send', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Open item credited to the signed-in member', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.id).to.match(/^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$/);",
+                  "    pm.expect(item.name).to.equal('Ice');",
+                  "    pm.expect(item.quantity).to.equal(1);",
+                  "    pm.expect(item.requestedBy).to.eql({\"id\": \"10000000-0000-0000-0000-000000000002\", \"displayName\": \"Member 5\", \"photoUrl\": null});",
+                  "    pm.expect(item.createdAt).to.match(/Z$/);",
+                  "    pm.expect(item.completedAt).to.be.null;",
+                  "    pm.expect(item.completedBy).to.be.null;",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.collectionVariables.set('bb65TabletItem', JSON.stringify(item));",
+                  "});",
+                  "pm.test('Item Location and strong version tag', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/v2/requests/' + pm.response.json().id);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65TabletProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65TabletKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"  Ice  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000011"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000011\",\n  \"name\": \"Ice\",\n  \"quantity\": 1,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000002\",\n    \"displayName\": \"Member 5\",\n    \"photoUrl\": null\n  },\n  \"createdAt\": \"2026-07-16T14:25:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "13 · Retry with trimmed name and quantity one",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65TabletLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65TabletProof}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bb65TabletKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 1,\n  \"name\": \"Ice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 without a notification send', () => {",
+                  "    pm.response.to.have.status(201);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Replay exactly the original item', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "    const item = pm.response.json();",
+                  "    pm.expect(item.id).to.match(/^[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}$/);",
+                  "    pm.expect(item.name).to.equal('Ice');",
+                  "    pm.expect(item.quantity).to.equal(1);",
+                  "    pm.expect(item.requestedBy).to.eql({\"id\": \"10000000-0000-0000-0000-000000000002\", \"displayName\": \"Member 5\", \"photoUrl\": null});",
+                  "    pm.expect(item.createdAt).to.match(/Z$/);",
+                  "    pm.expect(item.completedAt).to.be.null;",
+                  "    pm.expect(item.completedBy).to.be.null;",
+                  "    pm.expect(item.version).to.equal(1);",
+                  "    pm.expect(item).to.eql(JSON.parse(pm.collectionVariables.get('bb65TabletItem')));",
+                  "});",
+                  "pm.test('Item Location and strong version tag', () => {",
+                  "    pm.expect(pm.response.headers.get('Location')).to.equal('/api/v2/requests/' + pm.response.json().id);",
+                  "    pm.expect(pm.response.headers.get('ETag')).to.equal('\"1\"');",
+                  "    pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Created",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65TabletLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65TabletProof}}"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "{{bb65TabletKey}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"quantity\": 1,\n  \"name\": \"Ice\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "Location",
+                  "value": "/api/v2/requests/30000000-0000-0000-0000-000000000011"
+                },
+                {
+                  "key": "ETag",
+                  "value": "\"1\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-store"
+                }
+              ],
+              "body": "{\n  \"id\": \"30000000-0000-0000-0000-000000000011\",\n  \"name\": \"Ice\",\n  \"quantity\": 1,\n  \"requestedBy\": {\n    \"id\": \"10000000-0000-0000-0000-000000000002\",\n    \"displayName\": \"Member 5\",\n    \"photoUrl\": null\n  },\n  \"createdAt\": \"2026-07-16T14:25:00Z\",\n  \"completedAt\": null,\n  \"completedBy\": null,\n  \"version\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "14 · Verify both items on the phone",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer local-{{bb65PhoneLogin}}"
+              },
+              {
+                "key": "X-Beach-Session",
+                "value": "{{bb65PhoneProof}}"
+              },
+              {
+                "key": "If-None-Match",
+                "value": "{{bb65BoardTag}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v2/requests?view=board"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200 without a notification send', () => {",
+                  "    pm.response.to.have.status(200);",
+                  "    const count = pm.response.headers.get('X-Local-Event-Count');",
+                  "    pm.expect(count).to.match(/^\\d+$/);",
+                  "    pm.expect(count).to.equal(pm.collectionVariables.get('bb65Events'));",
+                  "});",
+                  "pm.test('Board revision 2 with 2 new items', () => {",
+                  "    const board = pm.response.json();",
+                  "    const tag = pm.response.headers.get('ETag');",
+                  "    pm.expect(tag).to.match(/^W\\/\"[^\"]+\"$/);",
+                  "    pm.expect(board.revision).to.equal(2);",
+                  "    pm.expect(board.open).to.have.lengthOf(4);",
+                  "    pm.expect(tag).not.to.equal(pm.collectionVariables.get('bb65BoardTag'));",
+                  "    for (const variable of [\"bb65PhoneItem\", \"bb65TabletItem\"]) {",
+                  "        const item = JSON.parse(pm.collectionVariables.get(variable));",
+                  "        pm.expect(board.open.filter(row => row.id === item.id)).to.eql([item]);",
+                  "    }",
+                  "    pm.collectionVariables.set('bb65BoardTag', tag);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "Mobile example without legacy rows",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer local-{{bb65PhoneLogin}}"
+                  },
+                  {
+                    "key": "X-Beach-Session",
+                    "value": "{{bb65PhoneProof}}"
+                  },
+                  {
+                    "key": "If-None-Match",
+                    "value": "{{bb65BoardTag}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v2/requests?view=board"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                },
+                {
+                  "key": "ETag",
+                  "value": "W/\"board-2\""
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "private, no-cache"
+                }
+              ],
+              "body": "{\n  \"revision\": 2,\n  \"timeZone\": \"America/New_York\",\n  \"dayStart\": \"2026-07-16T04:00:00Z\",\n  \"dayEnd\": \"2026-07-17T04:00:00Z\",\n  \"open\": [\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000011\",\n      \"name\": \"Ice\",\n      \"quantity\": 1,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000002\",\n        \"displayName\": \"Member 5\",\n        \"photoUrl\": null\n      },\n      \"createdAt\": \"2026-07-16T14:25:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    },\n    {\n      \"id\": \"30000000-0000-0000-0000-000000000010\",\n      \"name\": \"Towels\",\n      \"quantity\": 2,\n      \"requestedBy\": {\n        \"id\": \"10000000-0000-0000-0000-000000000001\",\n        \"displayName\": \"Member 6\",\n        \"photoUrl\": \"/api/v2/members/10000000-0000-0000-0000-000000000001/photo\"\n      },\n      \"createdAt\": \"2026-07-16T14:00:00Z\",\n      \"completedAt\": null,\n      \"completedBy\": null,\n      \"version\": 1\n    }\n  ],\n  \"completedToday\": []\n}"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

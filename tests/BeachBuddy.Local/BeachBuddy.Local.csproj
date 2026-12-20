@@ -11,7 +11,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="../../docs/beach-buddy/examples/v2/beach-list/board-*.json"
+    <None Include="../../docs/beach-buddy/examples/v2/beach-list/*.json"
           Link="Examples/BeachList/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures/test-avatar.jpeg" CopyToOutputDirectory="PreserveNewest" TargetPath="MyStaticFiles/images/test-avatar.jpeg" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
