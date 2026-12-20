@@ -91,6 +91,8 @@ Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with se
 
 [Completion HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCompletionTests.cs) use `--filter 'FullyQualifiedName~BeachListCompletionTests'`. On SQL Server, a test interceptor waits for both HTTP transactions to start before either takes the revision lock. The tests count commits, check the stored actor and pending event, and simulate a failure after saving but before commit. SQLite runs sequential retries. Both providers exercise version conflicts, rejected inputs, revoked sessions, day rollover and a second request with the same name. [Try the sequence in Postman](local-api.md#complete-a-beach-list-request).
 
+[Correction HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCorrectionTests.cs) use `--filter 'FullyQualifiedName~BeachListCorrectionTests'`. They verify requester, other member and shared tablet access, partial edits, permanent completion, retries and refresh by ID when names match. Two SQL Server cases race completion against an edit or removal using the [same transaction barrier](../../tests/BeachBuddy.IntegrationTests/V2/BeachListTransactions.cs). Each expects exactly one commit, one new version and one pending event. SQLite exercises the same operations sequentially. [Try edits and removal in Postman](local-api.md#edit-and-remove-a-beach-list-request).
+
 ## Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.

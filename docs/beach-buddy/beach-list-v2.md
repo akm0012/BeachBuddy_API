@@ -2,11 +2,11 @@
 
 **API V2 · [#62 · Beach List contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62)**
 
-**Available for local review** — Personal and shared sessions can [read the board](local-api.md#read-the-beach-list-board), [create requests](local-api.md#create-a-beach-list-request) and [check them off in Postman](local-api.md#complete-a-beach-list-request). Editing and removal are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
+**Available for local review** — Personal and shared sessions can [read the board](local-api.md#read-the-beach-list-board), [create requests](local-api.md#create-a-beach-list-request), [check them off](local-api.md#complete-a-beach-list-request) and [edit or remove open items in Postman](local-api.md#edit-and-remove-a-beach-list-request). The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
 
 [Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#beach-list-examples)
 
-[Persistence and rollback](decisions/0012-beach-list-storage.md) cover the internal store. The walkthrough includes the planned writes so clients can exercise the whole sequence offline.
+[Persistence and rollback](decisions/0012-beach-list-storage.md) cover the internal store. The walkthrough includes examples of all five operations.
 
 ## Walk through two devices
 
@@ -76,6 +76,38 @@ Content-Length: 0
 The [200 response](examples/v2/beach-list/towels-completed.json) preserves Member 6 as requester. It records Member 5 as completer, sets the UTC time and advances the item to version 2. Save the returned row and refresh the board. A second check-off with the same observed version returns 200 with the first completion, even from the phone. Retrying after Eastern midnight keeps the original timestamp and leaves yesterday’s row off today’s board.
 
 After a lost response, repeat the same PUT with the original version. If an edit won while the item was open, 412 means the user should review the latest name and quantity before checking it off. Only a new request can represent another trip for towels.
+
+### Edit and remove an open request
+
+At step 8 the phone changes only the quantity. Send one strong item tag using the version the member reviewed. The quotes are part of the header value. Supply both session headers on each request.
+
+```http
+PATCH /api/v2/requests/30000000-0000-0000-0000-000000000011 HTTP/1.1
+Host: api.example.invalid
+Authorization: Bearer <id-token>
+X-Beach-Session: <sessionProof>
+If-Match: "1"
+Content-Type: application/json
+
+{"quantity":2}
+```
+
+The [200 response](examples/v2/beach-list/ice-edited.json) has `ETag: "2"`. Member 5 remains the requester. The name and creation time stay unchanged. A repeated edit with the old tag returns 412. Sending the existing values with the current tag returns 200 with the same version and leaves the board revision unchanged.
+
+At step 9 the tablet still has version 1. Its first removal returns 412. Refresh the board, show **Ice × 2** and ask the member to confirm removal again. Only then send the new tag with an empty body.
+
+```http
+DELETE /api/v2/requests/30000000-0000-0000-0000-000000000011 HTTP/1.1
+Host: api.example.invalid
+Authorization: Bearer <id-token>
+X-Beach-Session: <sessionProof>
+If-Match: "2"
+Content-Length: 0
+```
+
+On 204 drop only that ID and refresh. The server retains the row. If the response is lost, [reconcile with the board](#retries-and-conflicts). A completed item returns 409 even when the supplied version is stale.
+
+Both operations reject query parameters. Missing, repeated, unquoted, weak, wildcard or malformed tags return 400 `invalidRequest`. Use a quoted positive decimal integer without leading zeros. Keep the board’s weak tag for conditional reads.
 
 ### Write fields
 

@@ -1,14 +1,11 @@
-using System.Data.Common;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
 using BeachBuddy.Entities;
 using BeachBuddy.Local.OpenApi;
 using BeachBuddy.UnitTests.Fixtures;
-using BeachBuddy.V2.BeachList;
 using BeachBuddy.V2.Sessions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using static System.Net.HttpStatusCode;
 using static BeachBuddy.IntegrationTests.V2.BeachListClient;
 
@@ -22,27 +19,6 @@ public class BeachListCompletionTests(TestDatabase database)
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 0, 0, TimeSpan.Zero) };
 
-    private static async Task<Guid> CreateTowels(HttpClient client)
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Requests)
-        {
-            Content = JsonContent.Create(new { name = "Towels", quantity = 2 })
-        };
-        request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
-        using var response = await client.SendAsync(request, Token);
-        response.StatusCode.ShouldBe(Created);
-        return (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!["id"]!.GetValue<Guid>();
-    }
-
-    private static async Task<HttpResponseMessage> Put(HttpClient client, Guid id, string? version = "1",
-        string? body = null, string query = "")
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Put, $"{Requests}/{id:D}/completion{query}");
-        if (version != null) request.Headers.TryAddWithoutValidation(Version, version);
-        if (body != null) request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
-        return await client.SendAsync(request, Token);
-    }
-
     private static async Task<JsonObject> Complete(HttpClient client, Guid id, string version = "1")
     {
         using var response = await Put(client, id, version);
@@ -51,12 +27,6 @@ public class BeachListCompletionTests(TestDatabase database)
         response.Headers.CacheControl!.NoStore.ShouldBeTrue();
         return (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
     }
-
-    private static Task<BeachListEvent[]> Events(ApiHost api) => api.WithDatabase(db =>
-        db.BeachListEvents.OrderBy(e => e.Revision).ToArrayAsync(Token));
-
-    private static Task<RequestedItem> Row(ApiHost api, Guid id) =>
-        api.WithDatabase(db => db.RequestedItems.SingleAsync(i => i.Id == id, Token));
 
     [Fact]
     public async Task Complete_TabletThenBothRetry_PreservesFirstResultAndMatchesMobileExample()
@@ -106,45 +76,10 @@ public class BeachListCompletionTests(TestDatabase database)
         api.Providers.Events.ShouldBeEmpty();
     }
 
-    // Start both SQL Server transactions before either acquires the store's revision lock.
-    // Count actual commit attempts after sign-in and creation, including a simulated failure after SaveChanges.
-    private sealed class CompletionTransactions : DbTransactionInterceptor
-    {
-        private readonly TaskCompletionSource both = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private int started;
-        private int attempts;
-        internal int Attempts => attempts;
-        internal bool Race { get; set; }
-        internal bool AbortNext { get; set; }
-
-        public override async ValueTask<DbTransaction> TransactionStartedAsync(DbConnection connection,
-            TransactionEndEventData eventData, DbTransaction result, CancellationToken cancellationToken = default)
-        {
-            if (Race)
-            {
-                if (Interlocked.Increment(ref started) == 2) both.SetResult();
-                await both.Task.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken);
-            }
-            return result;
-        }
-
-        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
-            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref attempts);
-            if (AbortNext)
-            {
-                AbortNext = false;
-                throw new InvalidOperationException("Simulated completion commit failure");
-            }
-            return ValueTask.FromResult(result);
-        }
-    }
-
     [Fact]
     public async Task Complete_PhoneAndTabletRace_OneCommitOneVersionAndOnePendingEvent()
     {
-        var transactions = new CompletionTransactions();
+        var transactions = new BeachListTransactions();
         await using var api = await database.OpenAsync(clock: clock, interceptor: transactions);
         using var phone = api.NewClient(false);
         using var tablet = api.NewClient(false);
@@ -187,7 +122,7 @@ public class BeachListCompletionTests(TestDatabase database)
     [Fact]
     public async Task Complete_CommitFailsAfterSave_RollsBackAndRetryRecordsOnlyTheSuccessfulTime()
     {
-        var transactions = new CompletionTransactions();
+        var transactions = new BeachListTransactions();
         await using var api = await database.OpenAsync(clock: clock, interceptor: transactions);
         using var phone = api.NewClient(false);
         await SignIn(phone);

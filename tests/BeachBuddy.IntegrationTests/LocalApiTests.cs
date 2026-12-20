@@ -310,6 +310,65 @@ public class LocalApiTests
     }
 
     [Fact]
+    public async Task Corrections_LoopbackAcceptsPublishedExamplesAndBlocksUnscopedChanges()
+    {
+        await using var api = await LocalApi.StartAsync(0);
+        using var client = Connect(api);
+        await BeachListClient.SignIn(client, "shared");
+        var doc = (await client.GetFromJsonAsync<JsonObject>("/openapi/v2.json", Cancellation))!;
+        const string path = "/api/v2/requests";
+        const string ice = path + "/30000000-0000-0000-0000-000000000003";
+        var operations = doc["paths"]![path + "/{id}"]!;
+        var patch = operations["patch"]!;
+        var delete = operations["delete"]!;
+        patch["operationId"]!.ToString().ShouldBe("editBeachListRequest");
+        delete["operationId"]!.ToString().ShouldBe("removeBeachListRequest");
+        delete["requestBody"].ShouldBeNull();
+        delete["responses"]!["204"]!["content"].ShouldBeNull();
+        var schemas = doc["components"]!["schemas"]!;
+        var fields = schemas["EditBeachListRequest"]!;
+        fields["minProperties"]!.GetValue<int>().ShouldBe(1);
+        fields["additionalProperties"]!.GetValue<bool>().ShouldBeFalse();
+        fields["properties"]!["quantity"]!["default"].ShouldBeNull();
+        var input = patch["requestBody"]!["content"]!["application/json"]!["examples"]!["ice"]!["value"]!;
+        foreach (var method in new[] { HttpMethod.Patch, HttpMethod.Delete })
+        {
+            var operation = method == HttpMethod.Patch ? patch : delete;
+            var header = operation["parameters"]!.AsArray().Single(p => p!["name"]!.ToString() == "If-Match")!;
+            header["in"]!.ToString().ShouldBe("header");
+            header["required"]!.GetValue<bool>().ShouldBeTrue();
+            operation["responses"]!["412"]!["$ref"]!.ToString().ShouldBe("#/components/responses/PreconditionFailed");
+            foreach (var target in new[] { path, path + "/Ice", ice + "/completion", ice + "/other" })
+            {
+                using var invalid = new HttpRequestMessage(method, target);
+                using var blocked = await client.SendAsync(invalid, Cancellation);
+                blocked.StatusCode.ShouldBe(NotFound);
+            }
+            using var change = new HttpRequestMessage(method, ice);
+            change.Headers.Add("If-Match", header["example"]!.ToString());
+            if (method == HttpMethod.Patch) change.Content = JsonContent.Create(input);
+            using var result = await client.SendAsync(change, Cancellation);
+            result.Headers.GetValues("X-Local-Event-Count").Single().ShouldBe("0");
+            if (method == HttpMethod.Patch)
+            {
+                result.StatusCode.ShouldBe(OK);
+                var ok = patch["responses"]!["200"]!;
+                result.Headers.ETag!.ToString().ShouldBe(ok["headers"]!["ETag"]!["example"]!.ToString());
+                var edited = await result.Content.ReadFromJsonAsync<JsonObject>(Cancellation);
+                ContractChecks.CheckExample(ok["content"]!["application/json"]!["schema"], edited, schemas.ToJsonString());
+                edited!["quantity"]!.GetValue<int>().ShouldBe(2);
+                edited["version"]!.GetValue<int>().ShouldBe(2);
+            }
+            else
+            {
+                result.StatusCode.ShouldBe(NoContent);
+                (await result.Content.ReadAsByteArrayAsync(Cancellation)).ShouldBeEmpty();
+            }
+        }
+        api.UnexpectedCalls.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task SharedTablet_OpenApiExamplesMatchTheLoopbackSessionAndErrors()
     {
         await using var api = await LocalApi.StartAsync(0);
