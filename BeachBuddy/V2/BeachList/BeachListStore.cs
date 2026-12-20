@@ -59,13 +59,16 @@ internal sealed class BeachListStore(BeachBuddyContext db, TimeProvider clock, M
                 .ThenBy(r => r.Id).Select(Item).ToArray());
     }
 
+    internal static bool ValidName(string? name) => name?.Trim().Length is >= 1 and <= 50;
+    internal static bool ValidQuantity(int? quantity) => quantity is >= 1 and <= 99;
+
     public Task<ChangeResult> CreateAsync(MemberSession caller, Guid key, string? name, int quantity,
         CancellationToken cancellation) =>
         WriteAsync(caller, "request.created", async (now, requester) =>
         {
-            name = name?.Trim();
-            if (key == Guid.Empty || name == null || name.Length is < 1 or > 50 || quantity is < 1 or > 99)
+            if (key == Guid.Empty || !ValidName(name) || !ValidQuantity(quantity))
                 return new(ChangeStatus.Invalid);
+            name = name!.Trim();
 
             var receipt = await db.BeachListReceipts.SingleOrDefaultAsync(
                 r => r.MemberId == caller.MemberId && r.Key == key, cancellation);

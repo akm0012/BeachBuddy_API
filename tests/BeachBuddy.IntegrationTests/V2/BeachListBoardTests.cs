@@ -7,6 +7,7 @@ using BeachBuddy.UnitTests.Fixtures;
 using BeachBuddy.V2.Sessions;
 using Microsoft.EntityFrameworkCore;
 using static System.Net.HttpStatusCode;
+using static BeachBuddy.IntegrationTests.V2.BeachListClient;
 
 namespace BeachBuddy.IntegrationTests.V2;
 
@@ -17,16 +18,6 @@ public class BeachListBoardTests(TestDatabase database)
     private const string Board = Path + "?view=board";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 0, 0, TimeSpan.Zero) };
-
-    private static async Task SignIn(HttpClient client, string mode = "personal")
-    {
-        // Silent token renewal keeps the original sign-in time as the clock crosses midnight.
-        client.DefaultRequestHeaders.Authorization = new("Bearer", mode == "shared" ? "renewed-2" : "renewed-1");
-        using var response = await client.PostAsync("/api/v2/sessions?mode=" + mode, null, Token);
-        response.StatusCode.ShouldBe(OK);
-        var grant = (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
-        client.DefaultRequestHeaders.Add("X-Beach-Session", grant["sessionProof"]!.ToString());
-    }
 
     private static async Task<(JsonNode Body, string Tag)> Read(HttpClient client, string? tag = null)
     {

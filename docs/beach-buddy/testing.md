@@ -87,6 +87,8 @@ Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with se
 
 [Board HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListBoardTests.cs) use a controlled clock and the internal store to simulate missed changes. Both providers run the same checks for ordering, stale completion timestamps, missing attribution, 23-hour and 25-hour days, conditional responses, roster changes and denied sessions. Use the integration command above with `--filter 'FullyQualifiedName~BeachListBoardTests'`. [Loopback tests](../../tests/BeachBuddy.IntegrationTests/LocalApiTests.cs) check the local allowlist and validate board and error bodies against OpenAPI.
 
+[Create HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCreateTests.cs) compare phone and tablet results with the mobile fixtures, inspect the stored item, receipt and pending event, and verify that rejected input leaves all three unchanged. Run with `--filter 'FullyQualifiedName~BeachListCreateTests'`. SQL Server races two sessions for the same member. The controlled clock checks the original response after an edit and expiry exactly 24 hours after creation. The [Postman walkthrough](local-api.md#create-a-beach-list-request) shows how to refresh after a retry.
+
 ## Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.

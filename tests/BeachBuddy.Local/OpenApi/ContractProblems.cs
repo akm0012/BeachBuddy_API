@@ -39,6 +39,8 @@ internal static class ContractProblems
             ("Unauthorized", 401, "Unauthorized", "authenticationRequired"),
             ("Forbidden", 403, "Forbidden", "forbidden"),
             ("NotFound", 404, "Not Found", "notFound"),
+            ("Conflict", 409, "Conflict", "conflict"),
+            ("UnsupportedMediaType", 415, "Unsupported Media Type", "unsupportedMediaType"),
             ("Unavailable", 503, "Service Unavailable", "serviceUnavailable")
         })
         {
@@ -86,7 +88,7 @@ internal static class ContractProblems
             foreach (var path in document.Paths!.Values)
                 foreach (var operation in path.Operations!.Values)
                 {
-                    if (status is 400 or 404)
+                    if (status is 400 or 404 or 409 or 415)
                     {
                         if (operation.Responses!.ContainsKey(status.ToString()))
                             operation.Responses[status.ToString()] = new OpenApiResponseReference(name, document);

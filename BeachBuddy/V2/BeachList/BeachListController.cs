@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +15,43 @@ namespace BeachBuddy.V2.BeachList;
 
 public sealed class BeachListController(IAuthorizationService authorization) : ApiV2Controller
 {
+    private BeachListStore Store => HttpContext.RequestServices.GetRequiredService<BeachListStore>();
+
+    [HttpPost("requests", Name = "createBeachListRequest")]
+    [ProducesResponseType<BeachListItem>(201, "application/json")]
+    [ProducesResponseType(400)]
+    [ProducesResponseType(409)]
+    [ProducesResponseType(415)]
+    public async Task<IActionResult> Create([FromBody] CreateBeachListRequest input, CancellationToken cancellation)
+    {
+        var access = await authorization.AuthorizeAsync(User, HttpContext, SessionCapabilities.Create);
+        var caller = HttpContext.Features.Get<SessionAccess>()?.Session;
+        if (!access.Succeeded || caller == null) return StatusCode(403);
+        if (input.Extra?.Keys.Any(CreateBeachListRequest.IsIdentity) == true ||
+            Request.Query.Keys.Any(CreateBeachListRequest.IsIdentity))
+            return StatusCode(403);
+
+        var keys = Request.Headers["Idempotency-Key"];
+        if (keys.Count != 1 || !Guid.TryParseExact(keys[0], "D", out var key) ||
+            key == Guid.Empty || keys[0] != key.ToString("D") ||
+            input.Extra is { Count: > 0 } || Request.Query.Count != 0)
+            return BadRequest();
+
+        if (!BeachListStore.ValidName(input.Name)) ModelState.AddModelError(nameof(input.Name), "Invalid value.");
+        if (!BeachListStore.ValidQuantity(input.Quantity)) ModelState.AddModelError(nameof(input.Quantity), "Invalid value.");
+        if (!ModelState.IsValid) return BadRequest();
+
+        var result = await Store.CreateAsync(caller, key, input.Name, input.Quantity!.Value, cancellation);
+        if (result.Status == ChangeStatus.Conflict) return Conflict();
+        if (result.Status == ChangeStatus.Forbidden) return StatusCode(403);
+        if (result.Status == ChangeStatus.Invalid) return BadRequest();
+
+        var item = result.Item!;
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.ETag = $"\"{item.Version}\"";
+        return Created($"{ApiV2.Prefix}/requests/{item.Id:D}", item);
+    }
+
     [HttpGet("requests", Name = "getBeachListBoard")]
     [ProducesResponseType<BeachListBoard>(200, "application/json")]
     [ProducesResponseType(304)]
@@ -26,8 +64,7 @@ public sealed class BeachListController(IAuthorizationService authorization) : A
             HttpContext.Features.Get<IHttpRequestBodyDetectionFeature>()?.CanHaveBody == true)
             return BadRequest();
 
-        var store = HttpContext.RequestServices.GetRequiredService<BeachListStore>();
-        var board = await store.ReadBoardAsync(cancellation);
+        var board = await Store.ReadBoardAsync(cancellation);
         // Hash the actual response. Midnight and roster changes can both leave the revision unchanged.
         var bytes = V2ResponseAttribute.Serialize(board);
         var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(bytes))}\"", isWeak: true);

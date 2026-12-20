@@ -101,4 +101,4 @@ Try [the Postman examples](local-api.md#review-v2-responses) with the isolated h
 
 ## V2 OpenAPI
 
-[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes sessions, [members](decisions/0010-v2-roster.md) and the [Beach List board](beach-list-v2.md), their credential requirements and Problem Details. A successful photo response is binary JPEG. The production host exposes no documentation routes.
+[Browse Scalar locally, use Postman or download the validated contract](openapi.md). The OpenAPI 3.1 document describes sessions, [members](decisions/0010-v2-roster.md) and the [Beach List board and creation endpoints](beach-list-v2.md), their credential requirements and Problem Details. A successful photo response is binary JPEG. The production host exposes no documentation routes.
