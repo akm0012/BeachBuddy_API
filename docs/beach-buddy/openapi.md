@@ -14,6 +14,8 @@ Under **BeachList → Read the Beach List board**, check the required `view=boar
 
 Under **BeachList → Create a Beach List request**, compare **Phone requests two towels** with **Tablet omits quantity**. Both need a single `Idempotency-Key` and both credentials. Expand **201 → Headers** for the item location and strong version tag. Compare a 400 with field errors to a 409 for a changed submission. [Run both examples and their retries in Postman](local-api.md#create-a-beach-list-request). Use a fresh key for each new submission when experimenting in Scalar.
 
+Under **BeachList → Complete a Beach List request**, inspect the bodyless PUT with both credentials and `X-Beach-Item-Version: 1`. The 200 example credits Member 5 and keeps Member 6 as requester. Compare 412 for a stale open item with 404 for a missing item. To try it locally, use an ID and version from the current board. [The Postman walkthrough](local-api.md#complete-a-beach-list-request) supplies both automatically.
+
 In Andrew’s **Beach Buddy API v2** Postman collection, send **OpenAPI · V2 contract**. For the [repository collection](local-api.md#send-the-first-request), select **Beach Buddy • Local only** and open **Documentation**. Expect 200, the JSON above and three passing tests. The request is read-only and needs no reset.
 
 To work from a snapshot in Postman, choose **Import** and select the exported JSON file. Keep any generated collection separate from the hand-written examples and assertions. Use **Authentication** in the hand-written collection for the two-device workflow. The server URL is relative. For local requests use `http://localhost:30092` and only the routes enabled in the [local host](local-api.md#what-is-available).

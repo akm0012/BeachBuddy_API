@@ -18,6 +18,33 @@ internal static class BeachListContract
         var operations = document.Paths!["/api/v2/requests"].Operations!;
         DescribeCreate(document, operations[HttpMethod.Post]);
         DescribeBoard(operations[HttpMethod.Get]);
+        DescribeCompletion(document.Paths["/api/v2/requests/{id}/completion"].Operations![HttpMethod.Put]);
+    }
+
+    private static void DescribeCompletion(OpenApiOperation complete)
+    {
+        complete.Summary = "Complete a Beach List request";
+        complete.Description = "Requires beachList.complete on a phone or shared tablet. Send no body or query. " +
+            "The first check-off preserves the requester and records the signed-in member and UTC time. " +
+            "Retry with the same ID and observed version. A completed item returns 200 even if another device won. " +
+            "For an edited open item (412), refresh and confirm the changes before trying again. " +
+            "A missing or removed request returns 404. A legacy completion missing its time returns 409.";
+        var parameters = complete.Parameters!;
+        parameters.OfType<OpenApiParameter>().Single(p => p.Name == "id").Example =
+            "30000000-0000-0000-0000-000000000010";
+        parameters.Add(new OpenApiParameter
+        {
+            Name = "X-Beach-Item-Version", In = ParameterLocation.Header, Required = true,
+            Description = "Send the item's version as one unquoted positive integer. Keep it on retries.",
+            Schema = new OpenApiSchema { Type = JsonSchemaType.Integer, Format = "int32", Minimum = "1" },
+            Example = 1
+        });
+        var ok = (OpenApiResponse)complete.Responses!["200"];
+        ok.Description = "Completed item. Repeated check-offs preserve the first completion and cause no new event.";
+        ok.Content!["application/json"].Examples = new Dictionary<string, IOpenApiExample>
+        {
+            ["towels"] = Example("towels-completed", "Member 5 checked off Member 6’s towels")
+        };
     }
 
     private static void DescribeBoard(OpenApiOperation read)

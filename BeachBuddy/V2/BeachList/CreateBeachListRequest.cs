@@ -1,5 +1,4 @@
 #nullable enable
-using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -17,10 +16,4 @@ public sealed class CreateBeachListRequest
     // Never bind an identity to the command, even when a client explicitly sends null.
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; init; }
-
-    internal static bool IsIdentity(string field) =>
-        field.StartsWith("requestedBy", StringComparison.OrdinalIgnoreCase) ||
-        field.StartsWith("completedBy", StringComparison.OrdinalIgnoreCase) ||
-        field.Equals("requester", StringComparison.OrdinalIgnoreCase) ||
-        field.Equals("requesterId", StringComparison.OrdinalIgnoreCase);
 }

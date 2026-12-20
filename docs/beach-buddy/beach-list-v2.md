@@ -2,7 +2,7 @@
 
 **API V2 · [#62 · Beach List contract and examples](https://github.com/akm0012/BeachBuddy_API/issues/62)**
 
-**Available for local review** — Personal and shared sessions can [read the board](local-api.md#read-the-beach-list-board) and [create and retry requests in Postman](local-api.md#create-a-beach-list-request). Completion, editing and deletion are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
+**Available for local review** — Personal and shared sessions can [read the board](local-api.md#read-the-beach-list-board), [create requests](local-api.md#create-a-beach-list-request) and [check them off in Postman](local-api.md#complete-a-beach-list-request). Editing and removal are still planned. The [published OpenAPI document](openapi.md) lists the working routes. The linked files below are synthetic JSON bodies that both clients can decode offline. Copy them unchanged into client tests. No account, API server or push delivery is needed.
 
 [Handbook](index.md) · [Product decisions](decisions/0008-v2-beach-list.md) · [Quantity and offline decisions](decisions/0011-beach-list-entry.md) · [Example checks](testing.md#beach-list-examples)
 
@@ -58,7 +58,24 @@ Content-Length: 30
 {"name":"Towels","quantity":2}
 ```
 
-Expect 201 with [the item body](examples/v2/beach-list/towels-open.json), `Location: /api/v2/requests/30000000-0000-0000-0000-000000000010` and `ETag: "1"`. At step 4 the tablet sends its **own** two credentials and `X-Beach-Item-Version: 1` to `PUT /api/v2/requests/30000000-0000-0000-0000-000000000010/completion`. The [200 response](examples/v2/beach-list/towels-completed.json) changes only the version and completion fields.
+Expect 201 with [the item body](examples/v2/beach-list/towels-open.json), `Location: /api/v2/requests/30000000-0000-0000-0000-000000000010` and `ETag: "1"`.
+
+### Complete a request
+
+At step 4 the tablet uses its own credentials and the version it saw on the towels row. Send the item ID in the path and a single unquoted positive integer in `X-Beach-Item-Version`. Omit the query, body and creation key.
+
+```http
+PUT /api/v2/requests/30000000-0000-0000-0000-000000000010/completion HTTP/1.1
+Host: api.example.invalid
+Authorization: Bearer <id-token>
+X-Beach-Session: <sessionProof>
+X-Beach-Item-Version: 1
+Content-Length: 0
+```
+
+The [200 response](examples/v2/beach-list/towels-completed.json) preserves Member 6 as requester. It records Member 5 as completer, sets the UTC time and advances the item to version 2. Save the returned row and refresh the board. A second check-off with the same observed version returns 200 with the first completion, even from the phone. Retrying after Eastern midnight keeps the original timestamp and leaves yesterday’s row off today’s board.
+
+After a lost response, repeat the same PUT with the original version. If an edit won while the item was open, 412 means the user should review the latest name and quantity before checking it off. Only a new request can represent another trip for towels.
 
 ### Write fields
 
@@ -135,6 +152,7 @@ Every failure uses `application/problem+json` and the [shared error contract](ap
 | POST [blank name and quantity 100](examples/v2/beach-list/create-invalid.json) with a new key | 400 [validationFailed](examples/v2/beach-list/validation-failed.json). Keep the draft and show both field errors. |
 | POST [requester override](examples/v2/beach-list/create-for-another.json) from the phone | 403 [forbidden](examples/v2/beach-list/forbidden.json). Remove the override. A denied capability also gives 403. |
 | PUT completion for `30000000-0000-0000-0000-000000000099` with version 1 | 404 [notFound](examples/v2/beach-list/not-found.json). Refresh and remove stale UI. |
+| Check off an old row already marked complete without a recorded time | 409 [conflict](examples/v2/beach-list/conflict.json). Refresh and leave the historical row unchanged. |
 | Reuse the towels key for ice, or try to edit a completed item | 409 [conflict](examples/v2/beach-list/conflict.json). Refresh. Only a new intent should get a new key. |
 | Use version 1 after the ice edit | 412 [preconditionFailed](examples/v2/beach-list/precondition-failed.json). Show the new row before asking for confirmation. |
 | Missing or malformed key or required version, unexpected fields or an unexpected body | 400 `invalidRequest`. Correct the request. Malformed JSON or incompatible types give 400 `invalidJson`. A non-JSON write payload gives 415 `unsupportedMediaType`. |

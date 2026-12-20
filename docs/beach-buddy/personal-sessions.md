@@ -49,9 +49,9 @@ The server stores the mode when it exchanges a fresh verification for a session.
 | `beachList.edit`, `beachList.delete`, `beachList.complete` | Open items only | Open items only |
 | `alerts.personal`, `account.settings`, `devices.manageOwn` | Denied | Own only |
 
-These [policies](../../BeachBuddy/V2/Sessions/SessionCapabilities.cs) govern current and future operations. Both active modes can [read the board](beach-list-v2.md#refresh-and-local-storage), [create requests](beach-list-v2.md#two-towels-over-http) and [read the roster and member photos](decisions/0010-v2-roster.md). Neither mode grants owner tools or control of another member’s devices. Even an owner using a shared session gets just the five Beach List permissions.
+These [policies](../../BeachBuddy/V2/Sessions/SessionCapabilities.cs) govern current and future operations. Both active modes can [read the board](beach-list-v2.md#refresh-and-local-storage), [create requests](beach-list-v2.md#two-towels-over-http), [complete open requests](beach-list-v2.md#complete-a-request) and [read the roster and member photos](decisions/0010-v2-roster.md). Neither mode grants owner tools or control of another member’s devices. Even an owner using a shared session gets just the five Beach List permissions.
 
-Future handlers must check the relevant policy before acting. For example, call `IAuthorizationService.AuthorizeAsync(User, HttpContext, SessionCapabilities.Complete)` and return `StatusCode(403)` on denial. Check the target and open item state separately before saving or sending events. Attribute creation and completion to the signed-in member. Completing an item keeps the original requester. Never accept a requester override.
+The [completion handler](../../BeachBuddy/V2/BeachList/BeachListController.cs) checks `beachList.complete` before looking up the item, including on retries. A denied capability returns 403. Check the target and open item state separately before saving or sending events. Attribute creation and completion to the signed-in member. Completing an item keeps the original requester. Never accept a requester override.
 
 ## Resolve the caller
 

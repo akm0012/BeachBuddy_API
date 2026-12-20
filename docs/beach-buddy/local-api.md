@@ -84,6 +84,20 @@ Start a fresh `./run-local.sh` session. In **Beach Buddy API v2 → Beach List C
 
 The local board already has Ice and Towels. Expect **four open rows** after step 14. Compare IDs when checking for duplicates. The saved mobile examples omit the legacy rows. Each sign-in prepares one new key for the walkthrough. A real client [saves the key with its submission](beach-list-v2.md#retries-and-conflicts). The local notification count stays unchanged because the two pending events are stored without delivery. Restart the host before repeating or running the read-only board folder.
 
+## Complete a Beach List request
+
+Start a fresh `./run-local.sh` session. In **Beach Buddy API v2 → Beach List Complete**, select **No environment** and **Run folder** once with requests **01–17** in order. Expect **17 requests and 34 passing assertions**. Use **Beach Buddy • Local only** for the repository collection. The folder creates its own requests and saves their IDs and observed versions.
+
+| Requests | What to check |
+|---|---|
+| 01–04 | The phone requests two towels, reads the open board and saves its tag. The tablet signs in separately. |
+| 05–09 | A missing version gives 400, a mismatched version gives 412, missing proof gives 401, choosing a completer gives 403 and an unknown ID gives 404. The board stays unchanged. |
+| 10–11 | The tablet checks off the towels. Expect 200 with Member 6 as requester, Member 5 as completer, UTC time and version 2. The phone sees one new board revision and the item in Completed Today. |
+| 12–14 | Both devices repeat the check-off with version 1. Compare both 200 bodies to step 10. The same completion time and member remain. A conditional board read returns 304 with no body. |
+| 15–17 | The tablet requests two more towels with a new ID. The phone checks them off. The tablet sees two separate completed requests with opposite credits. |
+
+Compare IDs because the host also seeds a legacy Towels row. No notification is sent. The [SQL Server tests](testing.md#beach-list-persistence) exercise simultaneous submissions. Restart the host to reset all changes before repeating the walkthrough.
+
 ## Review V2 responses
 
 In Andrew’s **Beach Buddy API v2** collection, open **Responses and errors** and choose **Send**. The desktop requests use localhost and synthetic callers directly. No environment selection is needed. For a fresh checkout, import the files below, select **Beach Buddy • Local only** and use the **V2** folder. Both sets of examples work in any order without changing data or sending notifications.
@@ -116,7 +130,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **81 requests and 196 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **98 requests and 230 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
@@ -128,6 +142,7 @@ On a fresh start, choose **Run collection** with all folders in the saved order 
 | Members | Caller, roster, JPEG, missing photo and denied reads on both devices. |
 | Beach List | Phone and tablet board reads, matching and stale tags, invalid view and denied sessions. |
 | Beach List Create | Create from both devices, replay the original results, reject conflicting input and verify two revisions on the board. |
+| Beach List Complete | Check off an item, repeat from both devices, verify an unchanged board and complete a separate request for the same item. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 
@@ -139,6 +154,7 @@ The [local host](../../tests/BeachBuddy.Local/LocalApi.cs) runs the real middlew
 |---|---|
 | GET | `/api/users`, `/api/scores`, `/api/requestedItems`, `/api/requestedItems/notCompleted`, `/api/dashboard?lat=10&lon=-20`, `/api/v2/smoke`, `/api/v2/smoke/response`, `/api/v2/sessions/current`, `/api/v2/me`, `/api/v2/members`, `/api/v2/members/{id}/photo`, `/api/v2/requests?view=board` |
 | POST | `/api/updateScore/{scoreId}`, `/api/requestedItems`, `/api/requestedItems/{requestedItemId}`, `/api/v2/smoke/validate`, `/api/v2/sessions`, `/api/v2/requests` |
+| PUT | `/api/v2/requests/{id}/completion` |
 | DELETE | `/api/v2/sessions/current` |
 
 The local host also serves the startup banner, Scalar at `/docs` with its bundled assets and `/openapi/v2.json` via GET after checking the host. Other requests return 404, including webhooks and management routes. For a legacy comparison, reset, send the corresponding request, then compare the status, content type, headers, body and resulting state with its saved synthetic example and [Android contracts](testing.md#android-http-contracts). Record intentional differences in the endpoint PR.
