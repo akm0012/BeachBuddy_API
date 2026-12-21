@@ -83,10 +83,11 @@ namespace BeachBuddy.DbContexts
                 }
             );
 
+            // Match the inventory keys in the last seed migration and model snapshot.
             modelBuilder.Entity<Item>().HasData(
             new Item()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.Parse("243a0b7a-ca79-4947-9af5-3272fc400e5d"),
                 Name = "LaCroix (Lime)",
                 Description = "A delicious and refreshing lime beverage.",
                 Count = 12,
@@ -94,7 +95,7 @@ namespace BeachBuddy.DbContexts
             },
             new Item()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.Parse("fb200eff-950d-447d-8ea1-da58c44700e1"),
                 Name = "LaCroix (Coconut)",
                 Description = "A delicious and refreshing coconut beverage.",
                 Count = 12,
@@ -102,7 +103,7 @@ namespace BeachBuddy.DbContexts
             },
             new Item()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.Parse("8e9e8021-75a1-4f2b-ac96-270c65120e6a"),
                 Name = "Corona Light",
                 Description = "A delicious and refreshing adult beverage.",
                 Count = 6,
@@ -110,7 +111,7 @@ namespace BeachBuddy.DbContexts
             },
             new Item()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.Parse("c49ed1ce-c270-4562-bbcf-dc638cb0e432"),
                 Name = "Sun Screen SPF 30",
                 Description = "The real MVP of the beach trip.",
                 Count = 2,
