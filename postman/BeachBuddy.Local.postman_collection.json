@@ -1595,7 +1595,7 @@
     },
     {
       "name": "Authentication",
-      "description": "Use only with ./run-local.sh and synthetic data. Run in order. Device A and B belong to the same member. After sign-out, check that a revoked proof and a replay both fail. Use a new verification timestamp on each run.",
+      "description": "Use only with ./run-local.sh and synthetic data. Run in order. Device A and B belong to the same member. After sign-out, check that a revoked proof and a replay both fail. Each new sign-in gets a fresh synthetic verification automatically.",
       "event": [
         {
           "listen": "prerequest",
@@ -1639,7 +1639,7 @@
                 "exec": [
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Use a synthetic member 1–6.'); }",
-                  "pm.collectionVariables.set('bb59ALogin', member + '-' + (Math.floor(Date.now() / 1000) - 0));"
+                  "pm.collectionVariables.set('bb59ALogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -1737,7 +1737,7 @@
                 "exec": [
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Use a synthetic member 1–6.'); }",
-                  "pm.collectionVariables.set('bb59BLogin', member + '-' + (Math.floor(Date.now() / 1000) - 120));"
+                  "pm.collectionVariables.set('bb59BLogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2121,7 +2121,7 @@
                 "exec": [
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
-                  "pm.collectionVariables.set('bb60PhoneLogin', member + '-' + (Math.floor(Date.now() / 1000) - 55));"
+                  "pm.collectionVariables.set('bb60PhoneLogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2176,7 +2176,7 @@
                 "exec": [
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
-                  "pm.collectionVariables.set('bb60TabletLogin', member + '-' + (Math.floor(Date.now() / 1000) - 220));"
+                  "pm.collectionVariables.set('bb60TabletLogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2673,7 +2673,7 @@
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
                   "pm.collectionVariables.unset('bb61PhoneProof');",
-                  "pm.collectionVariables.set('bb61PhoneLogin', member + '-' + (Math.floor(Date.now() / 1000) - 25));"
+                  "pm.collectionVariables.set('bb61PhoneLogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -2981,7 +2981,7 @@
                   "const member = pm.variables.get('bbLocalMember') || '1';",
                   "if (!/^[1-6]$/.test(member)) { pm.execution.skipRequest(); throw new Error('Select a synthetic member 1–6.'); }",
                   "pm.collectionVariables.unset('bb61TabletProof');",
-                  "pm.collectionVariables.set('bb61TabletLogin', member + '-' + (Math.floor(Date.now() / 1000) - 165));"
+                  "pm.collectionVariables.set('bb61TabletLogin', member + '-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -3388,7 +3388,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb64PhoneProof');",
-                  "pm.collectionVariables.set('bb64PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 260));",
+                  "pm.collectionVariables.set('bb64PhoneLogin', '1-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.unset('bb64Tag');"
                 ]
               }
@@ -3743,7 +3743,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb64TabletProof');",
-                  "pm.collectionVariables.set('bb64TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 90));"
+                  "pm.collectionVariables.set('bb64TabletLogin', '2-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -4156,7 +4156,7 @@
                 "exec": [
                   "pm.collectionVariables.unset('bb65PhoneProof');",
                   "pm.collectionVariables.unset('bb65PhoneItem');",
-                  "pm.collectionVariables.set('bb65PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 145));",
+                  "pm.collectionVariables.set('bb65PhoneLogin', '1-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb65PhoneKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());",
                   "pm.collectionVariables.unset('bb65BoardTag');"
                 ]
@@ -5011,7 +5011,7 @@
                 "exec": [
                   "pm.collectionVariables.unset('bb65TabletProof');",
                   "pm.collectionVariables.unset('bb65TabletItem');",
-                  "pm.collectionVariables.set('bb65TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 45));",
+                  "pm.collectionVariables.set('bb65TabletLogin', '2-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb65TabletKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());"
                 ]
               }
@@ -5700,7 +5700,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb66PhoneProof');",
-                  "pm.collectionVariables.set('bb66PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 85));",
+                  "pm.collectionVariables.set('bb66PhoneLogin', '1-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb66PhoneKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());",
                   "for (const key of ['Tag', 'Revision', 'FirstId', 'SecondId', 'FirstDone', 'SecondDone']) pm.collectionVariables.unset('bb66' + key);"
                 ]
@@ -5955,7 +5955,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb66TabletProof');",
-                  "pm.collectionVariables.set('bb66TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 15));",
+                  "pm.collectionVariables.set('bb66TabletLogin', '2-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb66TabletKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());"
                 ]
               }
@@ -7185,7 +7185,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb67PhoneProof');",
-                  "pm.collectionVariables.set('bb67PhoneLogin', '1-' + (Math.floor(Date.now() / 1000) - 195));",
+                  "pm.collectionVariables.set('bb67PhoneLogin', '1-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb67PhoneKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());",
                   "for (const key of ['Tag', 'Revision', 'Id', 'Original', 'Duplicate', 'Edited', 'ConfirmedTag']) pm.collectionVariables.unset('bb67' + key);"
                 ]
@@ -7235,7 +7235,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset('bb67TabletProof');",
-                  "pm.collectionVariables.set('bb67TabletLogin', '2-' + (Math.floor(Date.now() / 1000) - 115));",
+                  "pm.collectionVariables.set('bb67TabletLogin', '2-' + pm.variables.replaceIn('{{$guid}}'));",
                   "pm.collectionVariables.set('bb67TabletKey', pm.variables.replaceIn('{{$guid}}').toLowerCase());"
                 ]
               }
@@ -8921,7 +8921,7 @@
                 "exec": [
                   "pm.collectionVariables.unset('bb68AProof');",
                   "pm.collectionVariables.unset('bb68ATag');",
-                  "pm.collectionVariables.set('bb68ALogin', '3-' + Math.floor(Date.now() / 1000));",
+                  "pm.collectionVariables.set('bb68ALogin', '3-' + pm.variables.replaceIn('{{$guid}}'));",
                   "for (const key of ['Base','Towels','Ice','TowelsId','IceId','TowelsDone','IceDone','IceEdited','TowelsVersion','IceVersion','EditVersion','ReviewedVersion','FinalTag','TabletIceVersion']) {",
                   "    pm.collectionVariables.unset('bb68' + key);",
                   "}",
@@ -8976,7 +8976,7 @@
                 "exec": [
                   "pm.collectionVariables.unset('bb68TabletProof');",
                   "pm.collectionVariables.unset('bb68TabletTag');",
-                  "pm.collectionVariables.set('bb68TabletLogin', '4-' + Math.floor(Date.now() / 1000));"
+                  "pm.collectionVariables.set('bb68TabletLogin', '4-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
@@ -9025,7 +9025,7 @@
                 "exec": [
                   "pm.collectionVariables.unset('bb68BProof');",
                   "pm.collectionVariables.unset('bb68BTag');",
-                  "pm.collectionVariables.set('bb68BLogin', '5-' + Math.floor(Date.now() / 1000));"
+                  "pm.collectionVariables.set('bb68BLogin', '5-' + pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
             },
