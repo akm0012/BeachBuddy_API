@@ -37,6 +37,10 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Check Postman sign-ins with a fixed clock
+        if: matrix.suite == 'unit'
+        run: node --test tests/postman-sign-ins.test.cjs
+
       - name: Show the selected SDK
         run: dotnet --version
 
