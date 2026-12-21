@@ -15,7 +15,8 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
 | How do I run or extend the unit and HTTP suites and check coverage? | [Testing guide](testing.md) |
 | How do I run the API locally and inspect responses? | [Local API and Postman quickstart](local-api.md) |
-| Where are the mobile contract and interactive docs? | [OpenAPI, Scalar and CI downloads](openapi.md) |
+| What can Android V3 and SwiftUI call today? | [Verified V2 routes, example payloads and recovery](mobile-api-v2.md) |
+| Where can I inspect or download the schema? | [OpenAPI, Scalar and CI downloads](openapi.md) |
 | What changed in .NET 10 and how do we review endpoints? | [.NET 10 upgrade record](dotnet-10-plan.md) and [Postman review workflow](decisions/0009-upgrade-and-local-review.md) |
 | Where should V2 endpoints go and how are they protected? | [API V2 foundation](api-v2-foundation.md) |
 | How do I sign in, renew or revoke one phone or tablet? | [Personal and shared V2 sessions](personal-sessions.md) |
@@ -24,7 +25,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | How should Android and iOS implement the Beach List? | [Beach List operations and mobile examples](beach-list-v2.md) |
 | How are list changes saved and rolled back? | [Beach List storage and pending events](decisions/0012-beach-list-storage.md) |
 | What would break if SMS were disabled? | [SMS and Firebase map](messaging.md) |
-| What design is under review? | [Architecture including iOS](architecture.md) and [proposed API](api-next.md) |
+| What design is under review? | [Architecture including iOS](architecture.md) and [candidate API resources](api-next.md#candidate-resources) |
 | What needs protection or further investigation? | [Risk register](risks.md) and [hosting](hosting.md) |
 | What is decided and what can start? | [Decision register](decisions.md) and [roadmap](roadmap.md) |
 | Where do shared updates belong? | [Handbook ownership and handoff](decisions/0002-shared-handbook.md) |

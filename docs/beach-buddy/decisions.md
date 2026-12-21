@@ -15,9 +15,9 @@
 | 03 | Android tablet dashboard first, Beach List second. Android TV, Apple TV and iPad are deferred. | Confirm tablet model, OS, push availability and iPhone deployment range. |
 | 04 | All six will use iPhones for submissions. Support adding on Android as well. | Verify any external scripts or operator-only SMS commands before retirement. Decide which additional iPhone controls are in V1. |
 | 05 | [0008 · Sign-in and the shared Beach List](decisions/0008-v2-beach-list.md) records [shared edits and deletion of open items](https://github.com/akm0012/BeachBuddy_API/issues/55#issuecomment-7687132230). Completed items are locked. [Completed Today](https://github.com/akm0012/BeachBuddy_API/issues/54#issuecomment-7686776275) clears at Eastern midnight. The [board tag](beach-list-v2.md#refresh-and-local-storage) changes even when the revision stays the same. Retain records for now. | Verify confirmation and [conflict recovery](beach-list-v2.md#retries-and-conflicts) on both devices. |
-| 05a | [Beach List entry](decisions/0011-beach-list-entry.md) accepts 1–99 units, defaults new requests to one and keeps offline drafts for explicit retry. | Test a lost response, reconnect and retry without duplicate submissions. |
+| 05a | [Beach List entry](decisions/0011-beach-list-entry.md) accepts 1–99 units, defaults new requests to one and keeps offline drafts for explicit retry. | Repeat the [simulated recovery cases](testing.md#beach-list-workflows) on the iPhone and tablet with delivery disabled. |
 | 07a | Keep personalized estimates with the existing fixed skin types and Android calculation. | Confirm beach location policy and presentation of stale readings. |
-| 09a | [Andrew chose Firebase phone sign-in in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687510244) and accepts occasional SMS charges. Keep members signed in until sign-out or administrative revocation. | Support [multiple devices, an owner revocation command and manual number changes](personal-sessions.md). Schedule billing and provider setup separately. |
+| 09a | [Andrew chose Firebase phone sign-in in #52](https://github.com/akm0012/BeachBuddy_API/issues/52#issuecomment-7687510244) and accepts occasional SMS charges. Keep members signed in until sign-out or administrative revocation. | Verify [multiple sessions, owner revocation and manual number changes](personal-sessions.md) on real devices. Schedule billing and provider setup separately. |
 | 09c | Any roster member can set up a [shared tablet session](decisions/0008-v2-beach-list.md#shared-tablet-sessions). The Android dashboard automatically requests limited shared access and the iPhone requests personal access. Each session can be revoked independently. | [Switching modes in Settings](https://github.com/akm0012/BeachBuddy_API/issues/87) is deferred until after launch. |
 | 09d | [Member names and photos](decisions/0010-v2-roster.md) use first names, protected photos and a first-initial fallback on both clients. | Verify photo availability before rollout. Measure dashboard startup calls when migrating Room. |
 | 15 | [0005 · Partial dashboard responses](decisions/0005-partial-dashboard.md) keeps available data and returns HTTP 200 with explicit nulls for missing or timed-out provider values. | Define the compatible schema, rollout and bounded client retry policy. |
@@ -41,6 +41,10 @@
 [0006 · API input and update decisions](decisions/0006-api-review.md) confirms that completion is permanent. Create a new Beach List request if the item is needed again. The exposure endpoint must return HTTP 400 for nonpositive UV. The record also covers name validation, refresh rules, legacy SMS handling, GUID lookups and coordinate validation.
 
 [0012 · Beach List storage](decisions/0012-beach-list-storage.md) records the database design, legacy boundaries and rollback safeguards for review.
+
+### Verified mobile contract
+
+The [Android V3 and SwiftUI guide](mobile-api-v2.md) maps the accepted [session rules](decisions/0008-v2-beach-list.md), [member fields](decisions/0010-v2-roster.md) and [entry rules](decisions/0011-beach-list-entry.md) to 11 implemented operations. [Simulated phone and tablet tests](mobile-api-v2.md#schema-and-test-evidence) verify the API with delivery disabled. [Real-device and rollout checks](mobile-api-v2.md#before-release) remain open. [Candidate resources](api-next.md#candidate-resources) are outside this verified contract.
 
 ## Remaining decisions and proposed defaults
 

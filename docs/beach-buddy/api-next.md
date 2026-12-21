@@ -1,10 +1,22 @@
-# Proposed REST and event contract
+# API V2 implementation and proposals
 
 [Handbook](index.md) · [Existing HTTP behavior](api-current.md) · [Architecture](architecture.md) · [Open decisions](decisions.md)
 
-**Accepted direction** — [API V2](decisions/0007-api-v2.md) is the new contract for Android V3 and SwiftUI. The prefix is `/api/v2`. The [first release scope](decisions/0001-v1-scope.md) is unchanged. Resource names, authentication and delivery details below remain proposals unless covered by a specific decision.
+**Accepted direction** — [API V2](decisions/0007-api-v2.md) is the new contract for Android V3 and SwiftUI. The prefix is `/api/v2`. The [first release scope](decisions/0001-v1-scope.md) is unchanged. Use the [verified mobile guide](mobile-api-v2.md) for client implementation and the [candidate list](#candidate-resources) for planning.
 
-Use the existing six roster IDs. [Firebase phone verification](decisions/0008-v2-beach-list.md#sign-in-and-recovery) establishes the caller’s identity. Require an active session linked to an authorized roster member and enforce the tablet’s limited permissions. Validate every target against the roster. A member ID identifies who the action affects. It never authenticates the caller. No group picker or group identifier is required from V1 clients.
+## Implemented operations
+
+All paths below use `/api/v2`. [OpenAPI](openapi.md) describes the 11 operations available for isolated review. The session establishes the caller and permissions for one roster of six.
+
+| Area | Operations |
+|---|---|
+| [Personal and shared sessions](mobile-api-v2.md#sessions) | `POST /sessions`, `GET /sessions/current`, `DELETE /sessions/current` |
+| [Caller, roster and photos](mobile-api-v2.md#caller-and-roster) | `GET /me`, `GET /members`, `GET /members/{id}/photo` |
+| [Beach List](mobile-api-v2.md#beach-list) | `GET /requests?view=board`, `POST /requests`, `PATCH /requests/{id}`, `PUT /requests/{id}/completion`, `DELETE /requests/{id}` |
+
+### Synthetic request example
+
+Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). [Try it locally](mobile-api-v2.md#try-the-phone-and-tablet) with delivery disabled.
 
 ## Common behavior
 
@@ -18,19 +30,12 @@ The [V2 response contract](api-v2-foundation.md#v2-response-contract) implements
 
 ## Candidate resources
 
-Paths below are relative to `/api/v2`. The existing inventory has no known native workflow. Keep it outside the first contract pending a usage decision.
+These routes are proposals. Do not call them from mobile clients yet. Paths are relative to `/api/v2`. Validate each proposed target against the roster and keep it distinct from the signed-in caller. The existing inventory has no known native workflow. Keep it outside the first contract pending a usage decision.
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /me` | Implemented. [Current member](decisions/0010-v2-roster.md) with first name, photo link, mode and capabilities. |
-| `GET /members` and `GET /members/{id}/photo` | Implemented. [Roster and protected photos](decisions/0010-v2-roster.md#mobile-contract). Plan score summaries and personalized UV inputs with the [dashboard](decisions/0010-v2-roster.md#startup-and-room). |
 | `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
-| `GET /requests?view=board` | Available [board snapshot](beach-list-v2.md#refresh-and-local-storage) with open items, Completed Today, Eastern day bounds and a conditional read. |
-| `POST /requests` | Implemented. [Create](beach-list-v2.md#write-fields) with a name and optional quantity of 1–99. The session supplies the requester. Retry the same submission with its original key. |
-| `PATCH /requests/{id}` | Implemented. Any member can [edit an open request](beach-list-v2.md#edit-and-remove-an-open-request) with `If-Match`. Preserve the requester. |
-| `PUT /requests/{id}/completion` | Implemented. [Permanent completion](beach-list-v2.md#complete-a-request) preserves the requester, first completion time and completing member on retries. |
-| `DELETE /requests/{id}` | Implemented. Confirm on the client, then remove one open item by ID with `If-Match`. Retain history. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
 | `POST /games/{gameId}/members/{memberId}/adjustments` | Any member or authorized shared tablet may adjust the target member’s score. Use a signed nonzero integer, idempotency key and atomic update with a zero floor and upper bound. 200 revised score and revision. 409 if invalid for current total. |
@@ -43,13 +48,11 @@ Paths below are relative to `/api/v2`. The existing inventory has no known nativ
 
 If member A sets B’s reminder, the request path identifies B and the session identifies A. A receives confirmation naming B. Only B’s eligible personal installations are targeted under the proposed delivery policy. A’s own schedule is unchanged. A paired tablet can issue the same command and receives no private alert. Reject unrecognized targets and unpaired devices. A retry must never restore an older superseded cycle.
 
-### Synthetic request example
-
-Follow the [two-device walkthrough](beach-list-v2.md#walk-through-two-devices) from [two towels](examples/v2/beach-list/create-towels.json) to [the new item](examples/v2/beach-list/towels-open.json) and [the refreshed board](examples/v2/beach-list/board-refreshed.json). Board reads, creation, completion, edits and removal are available locally. See [OpenAPI](openapi.md) for the available operations.
-
 ## Delivery contract
 
-Store a domain event and the mutation in one database transaction. A background dispatcher projects a minimal envelope to authorized installations. Example FCM data payload, with string values.
+**Implemented** — Each real V2 Beach List change and its [pending refresh event](decisions/0012-beach-list-storage.md#what-commits-together) commit together. Clients recover with a board read even when no notification arrives.
+
+**Proposed** — A future dispatcher would send a minimal payload to authorized installations. Provider selection remains open. The example below illustrates FCM string values.
 
 ~~~json
 {
