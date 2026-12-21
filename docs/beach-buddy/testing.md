@@ -55,6 +55,27 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 [LocalApiTests](../../tests/BeachBuddy.IntegrationTests/LocalApiTests.cs) also exercise Kestrel over real loopback HTTP with an automatically assigned port. They verify the local route restrictions, synthetic callers, score and event state, port release and restart. This host always uses in-memory SQLite, even when the TestServer cases run against disposable SQL Server.
 
+## Fresh database initialization
+
+Run [FreshDatabaseTests](../../tests/BeachBuddy.IntegrationTests/FreshDatabaseTests.cs) with the pinned SDK and Docker. The SQL Server integration job runs them on every PR to `master`.
+
+```sh
+BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~FreshDatabaseTests'
+```
+
+Expect three passing tests. In SQLite mode the offline model check runs and the two SQL Server migration tests explicitly skip.
+
+| Check | What a pass establishes |
+|---|---|
+| Model and snapshot | EF compares the SQL Server model with its migration snapshot without a connection. The model includes six members and four items. The comparison covers the original member IDs, profile fields including skin types, and all inventory fields. Changing a seed on each build would trip `HasPendingModelChanges()`. |
+| Empty databases and repeat startup | Run the application migrations through `MigrateAsync` on two new databases in a disposable SQL Server container. Verify migration history, columns, keys, indexes and each synthetic seed field. Compare inventory by name, description, count and image reference across databases. On each database, edit a member and an item, open a new context and migrate again. The same keys and edits must survive without duplicates. Scores and requests start empty. |
+| Detectable failure | Create a conflicting table in a third disposable database. Expect SQL Server error 2714, no applied migrations and pending work. A failure reaching the caller is the expected outcome. |
+
+**Data boundary.** The [test SQL generator](../../tests/BeachBuddy.IntegrationTests/SyntheticSeedSqlGenerator.cs) replaces historical seed values in memory before EF generates SQL. It maps repeated IDs consistently across inserts, foreign keys, updates and deletes. The check compares the resulting rows with synthetic equivalents of the model fields. Keep sensitive data logging off. Never print seed dictionaries, generate historical SQL for review or point these tests at an existing database.
+
+**Scope.** These tests bypass the application entry point, timer and providers. The [local Postman host](local-api.md#try-the-roster-and-photos) has separate sample activity and uses `EnsureCreated`. A working HTTP response cannot establish migration success. See the [rollout checks](dotnet-10-plan.md#4-separate-verification-before-rollout) before using another environment.
+
 ## V2 route boundary
 
 Use the same isolated host and database selection to run [RouteBoundaryTests](../../tests/BeachBuddy.IntegrationTests/V2/RouteBoundaryTests.cs).
