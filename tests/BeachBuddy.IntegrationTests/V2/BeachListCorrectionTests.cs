@@ -1,5 +1,4 @@
 using System.Net.Http.Json;
-using System.Text;
 using System.Text.Json.Nodes;
 using BeachBuddy.Local.OpenApi;
 using BeachBuddy.UnitTests.Fixtures;
@@ -15,27 +14,8 @@ public class BeachListCorrectionTests(TestDatabase database)
     private const string Requests = "/api/v2/requests";
     private const string First = "\"1\"";
     private const string Second = "\"2\"";
-    private const string Edit = """{"quantity":3}""";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 25, 0, TimeSpan.Zero) };
-
-    private static async Task<HttpResponseMessage> Change(HttpClient client, Guid id, bool remove = false,
-        string? tag = First, string? body = null, string query = "", string type = "application/json")
-    {
-        using var request = new HttpRequestMessage(remove ? HttpMethod.Delete : HttpMethod.Patch, $"{Requests}/{id:D}{query}");
-        if (tag != null) request.Headers.TryAddWithoutValidation("If-Match", tag);
-        if (!remove || body != null) request.Content = new StringContent(body ?? Edit, Encoding.UTF8, type);
-        return await client.SendAsync(request, Token);
-    }
-
-    private static async Task<JsonObject> Edited(HttpResponseMessage response, string tag)
-    {
-        response.StatusCode.ShouldBe(OK);
-        response.Headers.ETag!.ToString().ShouldBe(tag);
-        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
-        return (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
-    }
 
     [Fact]
     public async Task Edit_PhoneCorrectsTabletRequest_MatchesExampleAndOnlyRealChangesInvalidateBoard()

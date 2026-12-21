@@ -93,6 +93,31 @@ Use `BEACHBUDDY_TEST_DATABASE=sqlite` to check the same outcomes locally with se
 
 [Correction HTTP tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListCorrectionTests.cs) use `--filter 'FullyQualifiedName~BeachListCorrectionTests'`. They verify requester, other member and shared tablet access, partial edits, permanent completion, retries and refresh by ID when names match. Two SQL Server cases race completion against an edit or removal using the [same transaction barrier](../../tests/BeachBuddy.IntegrationTests/V2/BeachListTransactions.cs). Each expects exactly one commit, one new version and one pending event. SQLite exercises the same operations sequentially. [Try edits and removal in Postman](local-api.md#edit-and-remove-a-beach-list-request).
 
+## Beach List workflows
+
+[BeachListWorkflowTests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListWorkflowTests.cs) gives each case a fresh isolated host, controlled clock and three independently authenticated HTTP clients. All list changes go through the V2 routes. Database reads verify persisted results and the exact sequence of pending events, including the actor, session mode, item ID and version. The fake notification provider must stay silent.
+
+Run from the repository root with the [integration prerequisites](#http-integration-suite). Repeat either command to start with fresh data.
+
+```sh
+BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~BeachListWorkflowTests'
+BEACHBUDDY_TEST_DATABASE=sqlserver dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~BeachListWorkflowTests'
+```
+
+| Scenario | Evidence |
+|---|---|
+| Lost responses | The phone repeats its keyed request for two towels and the tablet repeats the check-off. The original phone and an offline second member recover the same completion by refreshing. |
+| Reverse direction | A tablet creates ice, a second phone edits it and the first phone gets 412 until it refreshes and confirms the new version. Completion locks the row and preserves both attributions. |
+| Same name | Two phones request towels. The tablet removes one ID. Repeated removal and a stale check-off get 404 and leave the other request untouched. |
+| Rollback and race | An injected failure before commit leaves no item, receipt or event. The same key succeeds on retry. Two devices check off the new item and agree on one winner with a single additional commit. |
+| Expired access at midnight | A stale phone receives 401 on a write, renews its ID token and uses the original session proof. The board tag changes at New York midnight even though the revision stays fixed. Open ice carries over and yesterday’s towels stay in history. |
+
+SQLite shares one connection, so competing writes run sequentially. Disposable SQL Server starts both transactions before releasing the [test barrier](../../tests/BeachBuddy.IntegrationTests/V2/BeachListTransactions.cs). The existing **SQL Server integration tests** job runs these cases with the other regressions and publishes TRX and Cobertura in `integration-test-results`. See [CI and coverage](#reproduce-ci-and-collect-coverage).
+
+[Postman](local-api.md#beach-list-end-to-end) demonstrates both directions on localhost. The simulated clients exercise the API with delivery disabled. Mobile UI, physical devices, live identity verification and push delivery still need separate validation.
+
 ## Beach List examples
 
 Run the [offline example tests](../../tests/BeachBuddy.IntegrationTests/V2/BeachListExampleTests.cs) from the repository root with the pinned SDK. The filter needs no database, Docker or running host.

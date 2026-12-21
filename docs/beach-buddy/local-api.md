@@ -16,7 +16,7 @@ Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/
 
 ## Inspect the OpenAPI document
 
-Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members, plus one read under BeachList. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
+Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members, plus five operations under BeachList. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
 
 ## Try two phones
 
@@ -112,6 +112,23 @@ Start a fresh `./run-local.sh` session. Open **Beach Buddy API v2 → Beach List
 
 Only the synthetic request created at step 03 is targeted for removal. The folder checks that the simulated notification count stays unchanged. Restart the host to reset the board. See the [HTTP examples](beach-list-v2.md#edit-and-remove-an-open-request) and [concurrent SQL Server tests](testing.md#beach-list-persistence).
 
+## Beach List end-to-end
+
+Start a fresh `./run-local.sh` session. In **Beach Buddy API v2 → Beach List End-to-End**, select **No environment** and choose **Run folder** once in order. For the repository collection select **Beach Buddy • Local only**. Expect **23 requests and 46 passing assertions**. To step through manually, start with 01 and keep the order so each simulated client has its own credentials and board tag.
+
+| Steps | What to look for |
+|---|---|
+| 01–04 | Phone A signs in as Member 4, the shared tablet as Member 3 and phone B as Member 2. Phone B saves the board and skips the next two changes. |
+| 05–07 | Phone A requests **Towels × 2** and resends the same key and body after a simulated lost response. Compare the two 201 responses. The tablet sees one new request with that ID. |
+| 08–11 | The tablet checks it off twice. Both 200 responses keep the first timestamp and credit Member 3. Both phones see that completion after refreshing. Phone B’s saved tag lets it recover both missed changes in one read. |
+| 12–15 | The tablet requests **Ice**. Both phones see quantity 1. Phone B changes it to 2. The tablet’s signed-in member stays the requester. |
+| 16–19 | Phone A’s stale check-off returns **412**. Review the revised quantity in 17, then confirm it in 18. The tablet’s check-off in 19 returns the same 200 result and keeps Member 4’s credit. |
+| 20–23 | All three clients see both completions, the same board tag and exactly five new revisions. The final conditional read returns **304** with an empty body. |
+
+The host includes older rows. Compare IDs and the change from the starting revision. Saved examples show just this workflow. Each step checks that the simulated notification count stays unchanged. Restart the host for a clean run or if you cross Eastern midnight during the walkthrough.
+
+The [automated workflows](testing.md#beach-list-workflows) control time, expire a token, interrupt a commit and race check-offs. These cases run independently of the sequential Postman folder.
+
 ## Review V2 responses
 
 In Andrew’s **Beach Buddy API v2** collection, open **Responses and errors** and choose **Send**. The desktop requests use localhost and synthetic callers directly. No environment selection is needed. For a fresh checkout, import the files below, select **Beach Buddy • Local only** and use the **V2** folder. Both sets of examples work in any order without changing data or sending notifications.
@@ -144,7 +161,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **116 requests and 266 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **139 requests and 312 passing assertions**. The error cases are deliberate. Restart before another full run.
 
 | Folder | What to look for |
 |---|---|
@@ -158,6 +175,7 @@ On a fresh start, choose **Run collection** with all folders in the saved order 
 | Beach List Create | Create from both devices, replay the original results, reject conflicting input and verify two revisions on the board. |
 | Beach List Complete | Check off an item, repeat from both devices, verify an unchanged board and complete a separate request for the same item. |
 | Beach List Edit & Delete | Edit one ice request, handle a stale removal and verify the other request survives. |
+| Beach List End-to-End | [Follow two phones and a shared tablet](#beach-list-end-to-end) through retries, a missed update and completion in both directions. |
 
 Legacy requests send `AppToken` using `legacyAccess` set to `local`. These selectors work only on this host. Keep the caller separate from the target when experimenting. Use only synthetic values and keep any changes local. The V2 probe is excluded from the mobile API.
 

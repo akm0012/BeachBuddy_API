@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using System.Security.Claims;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using BeachBuddy.Local.OpenApi;
@@ -16,32 +15,8 @@ namespace BeachBuddy.IntegrationTests.V2;
 public class BeachListCreateTests(TestDatabase database)
 {
     private const string Path = "/api/v2/requests";
-    private const string Key = "50000000-0000-0000-0000-000000000001";
-    private const string Towels = """{"name":"Towels","quantity":2}""";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private readonly ManualClock clock = new() { Now = new(2026, 7, 16, 14, 0, 0, TimeSpan.Zero) };
-
-    private static async Task<HttpResponseMessage> Post(HttpClient client, string body = Towels,
-        string? key = Key, string type = "application/json", string query = "")
-    {
-        using var request = new HttpRequestMessage(HttpMethod.Post, Path + query);
-        if (key != null) request.Headers.TryAddWithoutValidation("Idempotency-Key", key);
-        request.Content = new StringContent(body, Encoding.UTF8, type);
-        return await client.SendAsync(request, Token);
-    }
-
-    private static async Task<JsonObject> CreatedItem(HttpResponseMessage response)
-    {
-        response.StatusCode.ShouldBe(Created);
-        response.Content.Headers.ContentType!.MediaType.ShouldBe("application/json");
-        var item = (await response.Content.ReadFromJsonAsync<JsonObject>(Token))!;
-        var id = Guid.ParseExact(item["id"]!.ToString(), "D");
-        id.ShouldNotBe(Guid.Empty);
-        response.Headers.Location!.OriginalString.ShouldBe($"{Path}/{id:D}");
-        response.Headers.ETag!.ToString().ShouldBe("\"1\"");
-        response.Headers.CacheControl!.NoStore.ShouldBeTrue();
-        return item;
-    }
 
     private static async Task CheckCounts(ApiHost api, int count)
     {

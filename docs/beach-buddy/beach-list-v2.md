@@ -208,4 +208,4 @@ For each [board read · #64](https://github.com/akm0012/BeachBuddy_API/issues/64
 2. Exercise the isolated HTTP route with a controlled clock. Verify status, headers, nulls, authorization and stored effects. Compare actual bodies with the examples allowing for generated values. Check bodyless 204 and 304 separately.
 3. Update both [Postman collections](local-api.md) and run the ready requests before merge.
 
-Finish with the [two-device test · #68](https://github.com/akm0012/BeachBuddy_API/issues/68) in both directions with push disabled.
+The [workflow tests · #68](testing.md#beach-list-workflows) use independent sessions for two phones and a shared tablet. They verify both directions, recovery after a missed update and the Eastern day boundary with delivery disabled. [Run the three-client sequence in Postman](local-api.md#beach-list-end-to-end) to see how a stale check-off becomes a confirmed completion after refresh.
