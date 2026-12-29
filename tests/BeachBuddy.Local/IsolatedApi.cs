@@ -9,6 +9,8 @@ using BeachBuddy.Services.Twilio;
 using BeachBuddy.Services.Weather;
 using BeachBuddy.UnitTests.Fixtures;
 using BeachBuddy.V2;
+using BeachBuddy.V2.BeachList;
+using BeachBuddy.V2.Members;
 using BeachBuddy.V2.Sessions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -30,7 +32,8 @@ internal sealed class IsolatedApi(TimeProvider? clock = null)
     public BackgroundTaskQueue Reminders { get; } = new();
 
     public IHost Build(DbContextOptions<BeachBuddyContext> options, bool withV2Probe,
-        Action<IWebHostBuilder> configureServer, Action<IApplicationBuilder>? beforeStartup = null)
+        Action<IWebHostBuilder> configureServer, Action<IApplicationBuilder>? beforeStartup = null,
+        TimeProvider? boardClock = null)
     {
         // Startup.Configure uses this static file root. Only the synthetic JPEG is copied into the test output.
         Directory.CreateDirectory(Path.Combine(AppContext.BaseDirectory, "MyStaticFiles"));
@@ -57,6 +60,10 @@ internal sealed class IsolatedApi(TimeProvider? clock = null)
                 var mvc = services.AddControllers();
                 services.AddApiV2();
                 if (clock != null) services.AddSingleton(clock);
+                // Moving the Beach List across midnight must not expire the mobile client's sign-in.
+                if (boardClock != null)
+                    services.AddScoped(sp => new BeachListStore(sp.GetRequiredService<BeachBuddyContext>(),
+                        boardClock, sp.GetRequiredService<MemberPhotos>()));
                 services.AddSingleton<IPhoneVerifier>(Phones);
                 if (withV2Probe)
                 {

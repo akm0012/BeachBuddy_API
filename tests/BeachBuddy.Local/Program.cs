@@ -11,13 +11,22 @@ if (args is ["--export-openapi"])
     return 0;
 }
 
-if (!LocalApi.Accepts(args, Environment.GetEnvironmentVariables().Keys.Cast<string>()))
+var lookout = args is ["--lookout"] && Console.IsInputRedirected && Console.IsOutputRedirected;
+if (!LocalApi.Accepts(lookout ? [] : args, Environment.GetEnvironmentVariables().Keys.Cast<string>()))
 {
     Console.Error.WriteLine("Local API accepts no arguments, listener overrides or database settings.");
     return 2;
 }
 
 Directory.SetCurrentDirectory(AppContext.BaseDirectory);
+if (lookout)
+{
+    // Reserve stdout for the parent app. No application or provider logs belong on the pipe.
+    var output = Console.Out;
+    Console.SetOut(TextWriter.Null);
+    return await LookoutBridge.RunAsync(Console.In, output);
+}
+
 try
 {
     await using var api = await LocalApi.StartAsync();

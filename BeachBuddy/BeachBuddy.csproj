@@ -17,6 +17,14 @@
         <Content Remove="**/*.json" />
     </ItemGroup>
 
+    <!-- Keep the normal host, migrations and personal seed literals out of the local Mac bundle. -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Test' and '$(LookoutBundle)' == 'true'">
+        <DefineConstants>$(DefineConstants);LOOKOUT_BUNDLE</DefineConstants>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(Configuration)' == 'Test' and '$(LookoutBundle)' == 'true'">
+        <Compile Remove="Program.cs;Migrations/**/*.cs" />
+    </ItemGroup>
+
     <ItemGroup>
       <PackageReference Include="AutoMapper.Extensions.Microsoft.DependencyInjection" Version="6.1.1" />
       <PackageReference Include="FirebaseAdmin" Version="3.2.0" />

@@ -15,6 +15,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
 | How do I run or extend the unit and HTTP suites and check coverage? | [Testing guide](testing.md) |
 | How do I run the API locally and inspect responses? | [Local API and Postman quickstart](local-api.md) |
+| How do I watch mobile traffic, change data and simulate failures on my Mac? | [Beach Buddy Lookout](lookout.md) |
 | What can Android V3 and SwiftUI call today? | [Verified V2 routes, example payloads and recovery](mobile-api-v2.md) |
 | Where can I inspect or download the schema? | [OpenAPI, Scalar and CI downloads](openapi.md) |
 | What changed in .NET 10 and how do we review endpoints? | [.NET 10 upgrade record](dotnet-10-plan.md) and [Postman review workflow](decisions/0009-upgrade-and-local-review.md) |
