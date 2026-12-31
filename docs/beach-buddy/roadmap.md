@@ -66,6 +66,7 @@
 
 **Depends on** phases 2–4 and the remaining scoring, timing and delivery decisions. Source characterization can start earlier.
 
+- [Dashboard research](dashboard-research.md) records Andrew’s initial shortlist of high and low tides, red tide information, a beach day and sunset planner, and a beach cam. These are candidates for review. The phase exit criteria remain unchanged.
 - Address D1–D13, G1–G6 and remaining tablet navigation and push rows. Restore live UV and sun data, independent fallback, real neighboring sun times, theming, dashboard refresh and consistent ranking. Keep the current cloud adjustment, fixed skin types and personalized calculation. Include new-item and completion feedback.
 - Let anyone in the roster set anyone’s reminder and update anyone’s score. Show the selected member before submission. Persist the affected member and the caller separately. Test replacement and cancellation rules. Keep SMS and push mutually exclusive per scheduled stage during transition.
 - **Exit when** all 36 initiator/target combinations work for both actions, including self. For A setting B’s reminder, B’s device is the proposed alert destination and A gets confirmation. Verify no alert on the tablet. Worker restart, retry and rescheduling must avoid duplicate logical alerts. Validate concurrent scoring, all six UV profiles, time boundaries and provider outages. Record V1 evidence against the matrix. N3 and the TV portion of N2 are deferred.
@@ -89,6 +90,8 @@
 Track [#87 · Switch modes in Settings](https://github.com/akm0012/BeachBuddy_API/issues/87) after launch. The first release uses the automatic defaults.
 
 Build the full iPhone dashboard and iPad layout when prioritized. Assess Android TV and Apple TV separately, including viewing distance, remote controls and display-specific permissions. Keep reusable snapshots, actions and event handling independent of these layouts from V1 onward.
+
+Reserve a separate [local LLM brainstorming session](dashboard-research.md#other-ideas-for-later). No dashboard feature depends on it.
 
 ## Handoff between chats
 

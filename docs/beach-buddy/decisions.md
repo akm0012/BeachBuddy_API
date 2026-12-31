@@ -51,7 +51,7 @@ The [Android V3 and SwiftUI guide](mobile-api-v2.md) maps the accepted [session 
 | ID | Decision needed | Proposed starting point and tradeoff | Needed by |
 |---|---|---|---|
 | 06 | Which ranking, tie-break and name rules should both apps use? | Sum wins, descending, then name and stable ID. Separate best-game subtitle. Start with 15 trimmed characters, unique within group, support ±1. Decide on larger deltas and duplicate historic names. | Phase 5 |
-| 07b | Which beach locations should be supported? | Keep Siesta Key initially and use real provider times. Retain the agreed personal calculation. | Phases 1 and 5 |
+| 07b | Which beach locations should be supported? | Start with [Siesta Beach on Siesta Key](dashboard-research.md). Use real provider times, verify the station and report sites for each beach, and retain the agreed personal calculation. | Phases 1 and 5 |
 | 08 | Are the old 20/120-minute intervals and replacement behavior desired? What lateness and duplication are acceptable? | Preserve offsets as legacy settings pending review. Replace the target’s prior cycle. Deliver to the target’s opted-in devices. Decide who can cancel, how many devices alert and how to indicate denied permission. | Phase 5 |
 | 09b | Which push provider should the clients use? | Consider Firebase Admin and FCM via APNs on iOS, or direct APNs. Confirm account ownership and real-device development access. | Phases 2–4 |
 | 10 | Are there scripts or operator integrations to account for before removing legacy routes? | Check remaining dependencies before removal. Leave unused inventory outside V2 and separate operator access from mobile access. | Before retirement |
