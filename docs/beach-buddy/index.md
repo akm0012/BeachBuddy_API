@@ -13,6 +13,7 @@ The group uses an always-visible beach dashboard, a shared list of requests and 
 | Where can I get a short overview? | [V1 overview](README.md) |
 | What should the product do? | [Product requirements](product.md) and [feature parity](parity.md) |
 | What does the dashboard show and which additions are under consideration? | [Siesta Beach dashboard research and free data sources](dashboard-research.md) |
+| How do I try Ray’s personality and write dashboard greetings? | [Ray’s prompts and local Ollama guide](ray/README.md) |
 | How does the checked-out code work? | [Current architecture](current.md) and [existing HTTP contract](api-current.md) |
 | How do I run or extend the unit and HTTP suites and check coverage? | [Testing guide](testing.md) |
 | How do I run the API locally and inspect responses? | [Local API and Postman quickstart](local-api.md) |
