@@ -91,7 +91,7 @@ Track [#87 · Switch modes in Settings](https://github.com/akm0012/BeachBuddy_AP
 
 Build the full iPhone dashboard and iPad layout when prioritized. Assess Android TV and Apple TV separately, including viewing distance, remote controls and display-specific permissions. Keep reusable snapshots, actions and event handling independent of these layouts from V1 onward.
 
-Reserve a separate [local LLM brainstorming session](dashboard-research.md#other-ideas-for-later). No dashboard feature depends on it.
+[Ray’s prompts](ray/README.md) describe the shared tablet’s personality. [#106 · Locally generated greetings](https://github.com/akm0012/BeachBuddy_API/issues/106) tracks optional integration after the dashboard design is settled. No first-release feature depends on Ray.
 
 ## Handoff between chats
 
