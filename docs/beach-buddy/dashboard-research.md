@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Android comparison](parity.md#dashboard-weather-and-sun) · [Roadmap](roadmap.md) · [Open decisions](decisions.md#remaining-decisions-and-proposed-defaults)
 
-**Planning notes from the 31 December 2026 audit.** Andrew’s initial shortlist includes high and low tides, red tide information, a beach day and sunset planner, and a beach cam. Keep dashboard data fees at **$0**, including when a free tier runs out. See the [Dashboard API plan](dashboard-api-plan.md) for the proposed read, pending decisions and source verification before implementation.
+**Planning notes from the 31 December 2026 audit.** Andrew’s initial shortlist includes high and low tides, red tide information, a beach day and sunset planner, and a beach cam. Keep dashboard data fees at **$0**, including when a free tier runs out. See the [Dashboard API plan](dashboard-api-plan.md) and [subsequent decisions](decisions/0013-dashboard.md) for scope and source verification before implementation.
 
 ## Four additions to explore
 
@@ -39,7 +39,7 @@ Offer a “View Siesta Beach” link to [Visit Sarasota County’s live camera p
 
 ## What the apps show today
 
-Both Android repositories use the same public pin, approximately 27.2678° N, 82.5537° W. That makes Siesta Beach on Siesta Key a practical first location. The [legacy dashboard](current.md#external-reads) accepts coordinates for weather and UV but always requests beach report ID 2. Verify that mapping before reuse. Give each future beach its own weather point, zone, station and report sites.
+Both Android repositories use the same public pin, approximately 27.2678° N, 82.5537° W. The [legacy dashboard](current.md#external-reads) accepts coordinates for weather and UV but always requests beach report ID 2. For Siesta Key Beach, verify that mapping and evaluate the [existing VisitBeaches GraphQL query](decisions/0013-dashboard.md#prefer-an-inline-posted-flag) before considering alternatives.
 
 | Existing experience | What to preserve or revisit |
 |---|---|

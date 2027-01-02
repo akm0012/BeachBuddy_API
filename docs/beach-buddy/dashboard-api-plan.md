@@ -6,7 +6,7 @@
 
 ## One read for beach conditions
 
-Propose `GET /api/v2/dashboard` for a configured beach, initially Siesta Beach on Siesta Key. With one beach, both clients can omit a location. If multiple beaches are approved, select a configured ID and specify the default in the contract. Keep the point, time zone, forecast area, prediction station, sample sites and report links together. Reject an unsupported selection before calling providers. Never pair arbitrary coordinates with a fixed beach report.
+Propose `GET /api/v2/dashboard` for [Siesta Key Beach only](decisions/0013-dashboard.md#one-beach). Clients send no location. Keep the point, time zone, forecast area, prediction station, sample sites and report links together on the server. Reject a location override before calling providers.
 
 Both [personal and shared sessions](personal-sessions.md) would use the existing bearer token and session proof. Check a named read policy on every request, including cache hits. Reading, polling or retrying has no write, notification or remote refresh side effects. Keep clients independent of provider payloads and keys.
 
@@ -18,7 +18,7 @@ Both [personal and shared sessions](personal-sessions.md) would use the existing
 | How much daylight is left? | Neighboring sunrise and sunset instants, cloud cover near sunset, optional golden-hour bounds only with a defined method | Before dawn, count down to today's sunrise. After sunset use tomorrow's actual event. Calculate moving countdowns locally. |
 | What are the sun inputs? | Timestamped UV reading with its basis, available peak and peak time, and compatible cloud cover | Preserve the [Android calculation](current.md#legacy-uv-calculations-to-characterize) for all six fixed profiles. Apply the cloud adjustment once. Keep personalized estimates outside this shared data. |
 | When is the next tide? | Ordered high and low predictions including the preceding event, station, event times and optional height in feet with datum | Show the next of each type, including tomorrow's date when needed. Identify the prediction site. |
-| What is happening at the beach? | Posted flag and reported closure, local irritation, jellyfish and surf observations, each with site and time when available | Make a reported closure explicit. Unknown flags remain unknown. Link to the local report and official beach camera page. |
+| What is happening at the beach? | Posted flag and reported closure, local irritation, jellyfish and surf observations, each with site and time when available | Show the posted flag inline and make a reported closure explicit. Use an unknown icon when unavailable. Link to the local report and official beach camera page. |
 | What does the regional forecast say? | Rip risk, surf or waves, water temperature where available, relevant official alerts and links | Label region, offshore location and validity. A regional forecast cannot determine the posted flag. |
 | What is known about red tide? | Separate nearby samples and collection dates, irritation forecast run and valid hours, local observations and official references | Keep sample age visible. Distinguish missing samples, observed zero and no current forecast. Bacterial advisories have their own source. |
 
@@ -43,7 +43,7 @@ The earlier [Room startup recommendation](decisions/0010-v2-roster.md#startup-an
 | Zero rain or UV | Keep measured zero. [Decision 0006](decisions/0006-api-review.md#coordinates-and-uv) maps negative UV readings to zero. Missing UV is null. Never divide by zero or invent a personal estimate. |
 | A forecast gets shorter or a report expires | Replace that section by timestamp or local date and remove old slots. End alerts and reports at their validity boundary, even if the next refresh fails. |
 | Invalid selection, access failure or API failure | Use [V2 Problem Details](api-v2-foundation.md#errors-and-client-actions). Caller cancellation stays distinct from a provider timeout. Verify authorization before serving data again. |
-| Device offline with no new response | Follow [the offline decision](https://github.com/akm0012/BeachBuddy_API/issues/109) once settled. Never fill a null in a successful response with older data. Use bounded backoff and stop on recovery or at the retry limit. |
+| Device offline with no new response | [Keep the latest forecast visible](decisions/0013-dashboard.md#show-the-last-forecast-offline) with an offline indicator, last update and stale-data warning. Never fill a null in a successful response with older data. Use bounded backoff and stop on recovery or at the retry limit. |
 
 Give each source its own location, credit, observation or issue time, validity, retrieval time and refresh policy. Keep a sample's collection time even when a newer model run uses it. Express instants as UTC with `Z` and calendar dates in the beach's named zone (`America/New_York` for Siesta). Count actual hours across daylight saving changes and use calendar dates for daily rows.
 
@@ -51,13 +51,13 @@ Give each source its own location, credit, observation or issue time, validity, 
 
 Share normalized public data per beach and source. Combine simultaneous requests for the same data into one fetch. Give each source a timeout within an overall deadline. Count retries against the budget, respect throttling and stop before overage, including across restarts. A client refresh cannot bypass these limits. Keep identities, private data and Beach Buddy credentials out of upstream requests and shared caches.
 
-## Decisions for Andrew
+## Dashboard decisions
 
-| GitHub discussion | Recommendation pending review |
+| GitHub discussion | [Andrew’s choices](decisions/0013-dashboard.md) |
 |---|---|
-| [#108 · Which beaches at launch?](https://github.com/akm0012/BeachBuddy_API/issues/108) | Start with Siesta Beach, with a configuration that can name more beaches later. |
-| [#109 · What should stay visible offline?](https://github.com/akm0012/BeachBuddy_API/issues/109) | Keep still-valid weather forecasts with a visible offline label and age until their allowed window ends. |
-| [#110 · Can the posted flag be a link?](https://github.com/akm0012/BeachBuddy_API/issues/110) | Allow a clearly marked unavailable state and link if free inline use cannot be verified. |
+| [#108 · Beach coverage](https://github.com/akm0012/BeachBuddy_API/issues/108) | Siesta Key Beach only. No picker or device location required. |
+| [#109 · Offline forecasts](https://github.com/akm0012/BeachBuddy_API/issues/109) | Keep the last forecast visible and clearly indicate that the device is offline and data may be stale. |
+| [#110 · Posted flag](https://github.com/akm0012/BeachBuddy_API/issues/110) | Evaluate the existing VisitBeaches GraphQL source first. Show the flag inline when available, otherwise show a neutral unknown icon. |
 
 ## Delivery and evidence
 

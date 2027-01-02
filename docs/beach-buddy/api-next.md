@@ -34,7 +34,7 @@ These routes are proposals. Do not call them from mobile clients yet. Paths are 
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /dashboard` | [Dashboard API plan](dashboard-api-plan.md) for one configured beach. Location selection is under review. Current weather, 24 hours, eight dates, sun, UV, tides, distinct local reports and regional forecasts, official links and per-source freshness. [Decision 0005](decisions/0005-partial-dashboard.md) keeps explicit nulls on partial success. Scores and members load separately. |
+| `GET /dashboard` | [Dashboard API plan](dashboard-api-plan.md) for [Siesta Key Beach only](decisions/0013-dashboard.md). No location input. Current weather, 24 hours, eight dates, sun, UV, tides, distinct local reports and regional forecasts, official links and per-source freshness. [Decision 0005](decisions/0005-partial-dashboard.md) keeps explicit nulls on partial success. Scores and members load separately. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
 | `GET /leaderboard` | Independent score read. The dashboard strip needs total wins by member ID. Best game, breakdown and tie-break rules belong to the future scoring design. |
