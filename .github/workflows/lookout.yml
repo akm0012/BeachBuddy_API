@@ -1,0 +1,48 @@
+name: Lookout
+
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/workflows/lookout.yml
+      - global.json
+      - run-lookout.sh
+      - tools/Lookout/**
+      - BeachBuddy/**
+      - tests/BeachBuddy.Local/**
+      - tests/BeachBuddy.IntegrationTests/LookoutTests.cs
+      - tests/Build/**
+      - tests/BeachBuddy.UnitTests/Builders/UserBuilder.cs
+      - tests/BeachBuddy.UnitTests/Fixtures/TestRoster.cs
+      - docs/beach-buddy/examples/v2/beach-list/**
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Build and test Lookout on macOS
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Use the same runtime location as the Mac app
+        run: echo "DOTNET_INSTALL_DIR=$HOME/.dotnet/beachbuddy-10" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build and verify the local application bundle
+        run: |
+          swift --version
+          ./run-lookout.sh --build-only
+
+      - name: Exercise Swift models and the bundled sandbox
+        run: LOOKOUT_TEST_APP=1 swift test --package-path tools/Lookout

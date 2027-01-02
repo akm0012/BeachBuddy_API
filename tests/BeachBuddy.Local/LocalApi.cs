@@ -16,7 +16,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace BeachBuddy.Local;
 
-internal sealed class LocalApi : IAsyncDisposable
+internal sealed partial class LocalApi : IAsyncDisposable
 {
     internal const int Port = 30092;
     private readonly IsolatedApi fixture = new();
@@ -41,7 +41,7 @@ internal sealed class LocalApi : IAsyncDisposable
                name.StartsWith("KESTREL__") || name.StartsWith("CONNECTIONSTRINGS__") || name.StartsWith("SQLCONNSTR_");
     }
 
-    private LocalApi(int port, string contract)
+    private LocalApi(int port, string contract, LookoutMonitor? monitor)
     {
         fixture.Providers.AllowForecast = true;
         var options = new DbContextOptionsBuilder<BeachBuddyContext>().UseSqlite(memory).Options;
@@ -54,20 +54,21 @@ internal sealed class LocalApi : IAsyncDisposable
         {
             app.Use(CheckHostAsync);
             LocalDocumentation.Map(app, contract);
+            if (monitor != null) app.Use(monitor.ObserveAsync);
             app.Use(HandleAsync);
-        });
+        }, monitor);
     }
 
-    internal static async Task<LocalApi> StartAsync(int port = Port)
+    internal static async Task<LocalApi> StartAsync(int port = Port, LookoutMonitor? monitor = null)
     {
-        var local = new LocalApi(port, await V2Contract.GenerateAsync());
+        var local = new LocalApi(port, await V2Contract.GenerateAsync(), monitor);
         try
         {
             if (local.host.Services.GetServices<IHostedService>().Any(service => service is TimedHostedService))
                 throw new InvalidOperationException("The reminder worker cannot run locally.");
             await local.memory.OpenAsync();
             await local.fixture.InitializeAsync(local.host.Services);
-            await local.SeedExamplesAsync();
+            await local.SeedExamplesAsync(monitor?.Preset ?? "standard");
             await local.host.StartAsync();
             return local;
         }
@@ -78,7 +79,7 @@ internal sealed class LocalApi : IAsyncDisposable
         }
     }
 
-    private async Task SeedExamplesAsync()
+    private async Task SeedExamplesAsync(string preset)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<BeachBuddyContext>();
@@ -92,24 +93,31 @@ internal sealed class LocalApi : IAsyncDisposable
         var start = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
         // Keep the two older open requests. Put one legacy completion in the current beach day.
         var completedAt = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
-        var items = new[] { "Towels", "Beach chair", "Ice" };
+        string[] items = preset switch
+        {
+            "empty" => [],
+            "busy" => ["Towels", "Beach chair", "Ice", "Water bottles", "Sunscreen", "Watermelon",
+                "The blue cooler with the extra long shoulder strap", "Beach ball", "Ice", "Sunglasses"],
+            _ => ["Towels", "Beach chair", "Ice"]
+        };
         for (var i = 0; i < items.Length; i++)
         {
+            var completed = i is 1 or 5 or 9;
             db.RequestedItems.Add(new RequestedItem
             {
                 Id = Guid.Parse($"30000000-0000-0000-0000-{i + 1:D12}"),
-                RequestedByUserId = fixture.Members[i].Id,
-                Name = items[i], Count = i == 0 ? 2 : 1,
+                RequestedByUserId = fixture.Members[i % fixture.Members.Length].Id,
+                Name = items[i], Count = i switch { 0 => 2, 3 => 99, _ => 1 },
                 CreatedDateTime = start.AddMinutes(i),
-                IsRequestCompleted = i == 1,
-                CompletedDateTime = i == 1 ? completedAt : null
+                IsRequestCompleted = completed,
+                CompletedDateTime = completed ? completedAt : null
             });
         }
         await db.SaveChangesAsync();
     }
 
     // Only these method/path pairs reach Startup.Configure. A new controller stays private by default.
-    private static bool Allowed(HttpRequest request)
+    internal static bool Allowed(HttpRequest request)
     {
         var path = request.Path;
         if (path == "/api/v2/sessions") return HttpMethods.IsPost(request.Method);

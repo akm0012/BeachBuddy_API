@@ -4,6 +4,8 @@
 
 ## Start the server
 
+On macOS, [Beach Buddy Lookout](lookout.md) can start and inspect this same isolated API. Choose either Lookout or the terminal launcher below. Both use the same port. In Lookout, **Reset sandbox → Beach day** restores the starting data for the collection.
+
 Install the [pinned .NET 10 SDK](testing.md#run-the-unit-suite). The first build needs NuGet access. From the repository root on macOS or Linux, run
 
 ```sh

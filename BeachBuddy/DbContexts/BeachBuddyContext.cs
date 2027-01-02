@@ -24,6 +24,7 @@ namespace BeachBuddy.DbContexts
         internal DbSet<BeachListEvent> BeachListEvents { get; set; }
         internal DbSet<BeachListReceipt> BeachListReceipts { get; set; }
 
+#if !LOOKOUT_BUNDLE
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>().HasData(
@@ -121,5 +122,6 @@ namespace BeachBuddy.DbContexts
             
             base.OnModelCreating(modelBuilder);
         }
+#endif
     }
 }
