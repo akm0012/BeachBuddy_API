@@ -50,6 +50,8 @@ Both Android repositories use the same public pin, approximately 27.2678° N, 82
 
 ## Staying within free tiers
 
+For the current source choices, field checks and hard limits, use the [Siesta Key Beach provider review](dashboard-sources.md). The estimates below describe the initial audit.
+
 These are estimates for a private, ad-free app sharing one server cache per beach. Hosting, sign-in and other operating costs are separate. Recheck terms, attribution, actual account usage and quotas before enabling any integration. Stop at the budget and mark missing data unavailable.
 
 | Source | Research finding and proposed use |
