@@ -79,7 +79,7 @@ Never replay a pending submission as a different member. Never schedule backgrou
 | [Beach List Complete](local-api.md#complete-a-beach-list-request) · 17 requests, 34 assertions | Steps 01–04 create towels and sign in the tablet. Steps 10–14 preserve Member 6 as requester and Member 5 as completer across retries. Steps 15–17 reverse the roles for a second ID. Compare IDs because the host also seeds older rows. |
 | [Beach List End-to-End](local-api.md#beach-list-end-to-end) · 23 requests, 46 assertions | Add a second phone. Steps 05–11 recover a lost 201 and missed changes. Steps 16–19 refresh after a stale 412 and confirm the new quantity. Steps 20–23 show five new revisions and a final bodyless 304. |
 
-Stop with Ctrl+C and restart between runs to discard changes and [avoid reusing a synthetic sign-in](https://github.com/akm0012/BeachBuddy_API/issues/92). The clock-controlled tests cover midnight and concurrent writes. The Postman requests run sequentially.
+Stop with Ctrl+C and restart between board walkthroughs to discard list changes. [Sign-in folders](local-api.md#repeat-sign-ins-across-folders) can run back to back. The clock-controlled tests cover midnight and concurrent writes. The Postman requests run sequentially.
 
 ## Schema and test evidence
 

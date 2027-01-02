@@ -109,6 +109,66 @@ public class SessionTests(TestDatabase database)
     }
 
     [Fact]
+    public async Task Postman_VerificationsAcrossFoldersAndReruns_KeepTheirOriginalSignIn()
+    {
+        var clock = new ManualClock();
+        await using var api = await database.OpenAsync(clock: clock);
+        var sequence = 0;
+
+        async Task RunFolder(bool shared)
+        {
+            foreach (var mode in new[] { "", shared ? "?mode=shared" : "" })
+            {
+                var login = $"1-00000000-0000-4000-8000-{++sequence:D12}";
+                using var device = Device(api, $"local-{login}");
+                var grant = await SignIn(device, mode);
+                device.DefaultRequestHeaders.Authorization = new("Bearer", $"renewed-{login}");
+                await CheckCurrent(device, grant);
+                using var logout = await device.DeleteAsync(Current, Cancellation);
+                logout.StatusCode.ShouldBe(NoContent);
+                await Denied(device, HttpMethod.Get, Current);
+                using var replay = Device(api, $"local-{login}");
+                await Denied(replay, HttpMethod.Post, Start);
+                replay.DefaultRequestHeaders.Authorization = new("Bearer", $"renewed-{login}");
+                await Denied(replay, HttpMethod.Post, Start);
+            }
+        }
+
+        await RunFolder(shared: true); // Members
+        clock.Now = clock.Now.AddSeconds(30);
+        await RunFolder(shared: true); // Shared tablet
+        await RunFolder(shared: false); // Authentication, two personal phones
+        await RunFolder(shared: false); // Same clock second, fresh verifications
+
+        var times = await api.WithDatabase(db => db.MemberSessions.Select(s => s.AuthenticatedAt).ToArrayAsync(Cancellation));
+        times.Distinct().Count().ShouldBe(8);
+
+        // Postman must not start the clock for the first use of the fixed Scalar alias.
+        clock.Now = clock.Now.AddMinutes(6);
+        using var scalar = Device(api, "local-1");
+        await SignIn(scalar);
+    }
+
+    [Fact]
+    public async Task Postman_ExhaustedWindow_RejectsNewVerificationsUntilTimeAdvances()
+    {
+        var clock = new ManualClock();
+        var phones = new SyntheticPhoneVerifier(clock);
+        const string first = "1-00000000-0000-4000-8000-000000000001";
+        (await phones.VerifyAsync($"renewed-{first}", Cancellation)).ShouldBeNull();
+        var original = (await phones.VerifyAsync($"local-{first}", Cancellation)).ShouldNotBeNull();
+        for (var i = 2; i < 300; i++)
+            (await phones.VerifyAsync($"local-1-00000000-0000-4000-8000-{i:D12}", Cancellation)).ShouldNotBeNull();
+
+        const string next = "local-1-00000000-0000-4000-8000-000000000300";
+        (await phones.VerifyAsync(next, Cancellation)).ShouldBeNull();
+        (await phones.VerifyAsync("local-2-00000000-0000-4000-8000-000000000300", Cancellation)).ShouldNotBeNull();
+        clock.Now = clock.Now.AddSeconds(1);
+        (await phones.VerifyAsync(next, Cancellation)).ShouldNotBeNull();
+        (await phones.VerifyAsync($"renewed-{first}", Cancellation)).ShouldBe(original);
+    }
+
+    [Fact]
     public async Task TwoDevices_SignOutThenOwnerRevocation_PreserveOtherSessionsAndRejectReplay()
     {
         var clock = new ManualClock();

@@ -55,6 +55,20 @@ On Apple Silicon, SQLite lets the same HTTP cases run without x64 emulation. It 
 
 [LocalApiTests](../../tests/BeachBuddy.IntegrationTests/LocalApiTests.cs) also exercise Kestrel over real loopback HTTP with an automatically assigned port. They verify the local route restrictions, synthetic callers, score and event state, port release and restart. This host always uses in-memory SQLite, even when the TestServer cases run against disposable SQL Server.
 
+## Postman sign-in regression
+
+For [#92 · overlapping synthetic sign-ins](https://github.com/akm0012/BeachBuddy_API/issues/92), run these commands from the repository root. The first uses Node’s built-in test runner with no package installation. GitHub Actions runs it in the unit job and exercises the HTTP checks in the SQL Server job.
+
+```sh
+node --test tests/postman-sign-ins.test.cjs
+BEACHBUDDY_TEST_DATABASE=sqlite dotnet test tests/BeachBuddy.IntegrationTests -c Test \
+  --filter 'FullyQualifiedName~Postman_'
+```
+
+- The [script test](../../tests/postman-sign-ins.test.cjs) executes the collection’s sign-in scripts with a fixed clock and repeatable GUIDs. The previous **Members** and **Shared tablet** scripts subtracted 25 and 55 seconds respectively, so starting the second folder 30 seconds later reused a verification. The test covers that timing, **Authentication** and immediate reruns of all 17 sign-ins with independent runner variables.
+- [Session tests](../../tests/BeachBuddy.IntegrationTests/V2/SessionTests.cs) verify distinct sign-ins, renewal, revocation and rejected replays against the HTTP pipeline. They also check the first use of Scalar after a delay and how the verifier handles a full window.
+- [Run the three folders](local-api.md#repeat-sign-ins-across-folders) twice on one host. Expect 24, 24 and 23 assertions per pass in the order above, including the deliberate 401 responses. The host keeps each verification time in memory until shutdown.
+
 ## Fresh database initialization
 
 Run [FreshDatabaseTests](../../tests/BeachBuddy.IntegrationTests/FreshDatabaseTests.cs) with the pinned SDK and Docker. The SQL Server integration job runs them on every PR to `master`.

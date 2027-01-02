@@ -18,6 +18,14 @@ Leave the terminal open. Visit [http://localhost:30092/](http://localhost:30092/
 
 Open [Scalar](http://localhost:30092/docs) or send **OpenAPI · V2 contract** in **Beach Buddy API v2**. In the repository collection the request is under **Documentation**. Expect 200, [OpenAPI JSON](http://localhost:30092/openapi/v2.json) and three passing tests. Look for three operations each under Sessions and Members, plus five operations under BeachList. See [offline export and CI downloads](openapi.md#export-without-running-the-server).
 
+## Repeat sign-ins across folders
+
+Run **Members**, **Shared tablet** and **Authentication** in any order on the same isolated host. Keep requests within each folder in order. You can repeat these folders immediately, including with the same member. Use **No environment** in **Beach Buddy API v2** or **Beach Buddy • Local only** with the repository collection.
+
+Each fresh Postman sign-in generates a verification ID with `{{$guid}}`. The [local verifier](../../tests/BeachBuddy.Local/SyntheticPhoneVerifier.cs) assigns it an unused recent second for that member. Renewal and replay use the original ID. **Authentication 06** and **Shared tablet 07** still return 401, even after another login. [Check the original 30-second collision](testing.md#postman-sign-in-regression).
+
+Use the updated collection and local host together. If a fresh sign-in returns 401, restart `./run-local.sh` from the same revision and check for old scripts using `Date.now()`. Very large bursts can exhaust the available seconds in the five-minute window. Wait for the next second before a fresh sign-in. Normal [Firebase verification rules](personal-sessions.md#sign-in-and-return) are unchanged.
+
 ## Try two phones
 
 In **Beach Buddy API v2 → Authentication**, choose **Run folder**, keep requests 01–11 in order and run one iteration with **No environment**. The [repository collection](#send-the-first-request) has the same folder and uses **Beach Buddy • Local only**. Its `bbLocalMember` defaults to 1 and accepts 1–6. Use only the isolated server.
@@ -28,7 +36,7 @@ In **Beach Buddy API v2 → Authentication**, choose **Run folder**, keep reques
 | 04–08 | Signing out A returns 204. Its old proof and original sign-in each give 401. B still returns 200, then signs out with 204. |
 | 09–11 | An unknown member gets 403, an expired token gets 401 and an unavailable verifier gets 503 with a retry delay. |
 
-Expect **11 requests and 23 passing assertions**. Scripts manage the two synthetic sessions. Allow a few seconds between runs to avoid reusing a sign-in timestamp. Restart the server to clear the database.
+Expect **11 requests and 23 passing assertions**. Scripts manage the two synthetic sessions. Restart the server only when you want to clear local data.
 
 In Scalar, enter `local-1` as the bearer value and send `POST /api/v2/sessions` with `mode` set to `personal` and no session proof. Copy the returned `sessionProof` into the session proof authorization field. Use both credentials to check and end the session at `/api/v2/sessions/current`. The fixed alias represents one verification per server start. Restart to repeat. These synthetic tokens work only with the isolated [phone verifier](../../tests/BeachBuddy.Local/SyntheticPhoneVerifier.cs). See [personal and shared sessions](personal-sessions.md) for client behavior and recovery.
 
@@ -43,7 +51,7 @@ In **Beach Buddy API v2 → Shared tablet**, choose **Run folder** with **No env
 | 07–10 | Reusing the tablet verification for personal access returns 401. Signing out the tablet returns 204. It now gets 401 while the phone still gets 200. |
 | 11–12 | An unknown mode gives 400 `invalidRequest`. Signing out the phone returns 204. |
 
-Allow a few seconds between runs. Restart the local host for a clean database. In [Scalar](http://localhost:30092/docs), use `local-2` as a fresh bearer value with `mode` set to `shared` and no proof at sign-in. Check the returned permissions, then supply that proof and bearer together to check or end the session. Each fixed alias is single-use for sign-in per server start.
+In [Scalar](http://localhost:30092/docs), use `local-2` as a fresh bearer value with `mode` set to `shared` and no proof at sign-in. Check the returned permissions, then supply that proof and bearer together to check or end the session. Each fixed alias is single-use for sign-in per server start.
 
 ## Try the roster and photos
 
@@ -161,7 +169,7 @@ curl --noproxy '*' -i -H 'AppToken: local' http://localhost:30092/api/scores
 
 Press **Ctrl+C** in the server terminal, then rerun `./run-local.sh`. Each start creates a fresh in-memory SQLite database and clears simulated events. All clients on this machine share the session. There is no reset endpoint.
 
-On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **139 requests and 312 passing assertions**. The error cases are deliberate. Restart before another full run.
+On a fresh start, choose **Run collection** with all folders in the saved order for one iteration. Expect **139 requests and 312 passing assertions** in the repository collection. The error cases are deliberate. Restart before another full run to restore scores, requests and event counts. The [three sign-in folders](#repeat-sign-ins-across-folders) need no reset.
 
 | Folder | What to look for |
 |---|---|
