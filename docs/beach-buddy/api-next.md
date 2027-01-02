@@ -34,10 +34,10 @@ These routes are proposals. Do not call them from mobile clients yet. Paths are 
 
 | Resource | Access and semantics |
 |---|---|
-| `GET /dashboard?beachId=…` | Configured beach, zone, conditions, UV, current weather, forecasts, real neighboring sun events and score summary. [Decision 0005](decisions/0005-partial-dashboard.md) specifies 200 with explicit nulls for missing or timed-out provider values. Track observation time and freshness per section. Weather units explicit. No arbitrary location paired with fixed beach flags. |
+| `GET /dashboard` | [Dashboard API plan](dashboard-api-plan.md) for one configured beach. Location selection is under review. Current weather, 24 hours, eight dates, sun, UV, tides, distinct local reports and regional forecasts, official links and per-source freshness. [Decision 0005](decisions/0005-partial-dashboard.md) keeps explicit nulls on partial success. Scores and members load separately. |
 | `POST /dashboard/refresh-requests` | If retained, authorized users ask paired displays to refresh. Coalesce and rate-limit. 202 queued. Local pull always works independently. |
 | `GET /games` and `POST /games` | Game ID, trimmed unique name per group and roster scores. Start with max 15 for compatibility pending review. 201 on create, 409 on duplicate. Backfill missing pairs at zero when members join. |
-| `GET /leaderboard` | Consistent total, best game, per-game breakdown and deterministic tie-break using the same projection as the dashboard. |
+| `GET /leaderboard` | Independent score read. The dashboard strip needs total wins by member ID. Best game, breakdown and tie-break rules belong to the future scoring design. |
 | `POST /games/{gameId}/members/{memberId}/adjustments` | Any member or authorized shared tablet may adjust the target member’s score. Use a signed nonzero integer, idempotency key and atomic update with a zero floor and upper bound. 200 revised score and revision. 409 if invalid for current total. |
 | `PUT /me/installations/{installationId}` | Upsert current provider address, address type, platform, app/environment, consent, event preferences and last seen. Bind to authenticated principal. Replace old address on rotation. 200 or 201. |
 | `DELETE /me/installations/{installationId}` | Revoke binding on logout or device removal, 204. Never list raw addresses to other members. A paired tablet gets its own limited write permissions and shared update subscription. Future TV clients can use a separate read-only scope. |
@@ -68,7 +68,7 @@ If member A sets B’s reminder, the request path identifies B and the session i
 |---|---|---|
 | `request.created` | Authorized group installations. Optional visible alert and V2-style grouped dashboard notice. Suppress the author’s duplicate alert by policy. | GET board on receipt, tap or resume. Resolve current status before showing old additions. |
 | Request edits, removals and `request.completed` | Same group, refresh hint only on actual changes. | Replace the board, including corrected items and today’s completions. Drop removed items and older revisions. |
-| `game.created`, `score.changed` | Same group. Refresh score projections. | GET leaderboard or dashboard. Do not reapply deltas on the client. |
+| `game.created`, `score.changed` | Same group. Refresh score projections. | GET leaderboard independently of weather. Do not reapply deltas on the client. |
 | `dashboard.refreshRequested` | Paired displays under agreed scope. | Fetch dashboard once, throttle bursts. No echo broadcast. |
 | `reminder.dryDue`, `reminder.reapplyDue` | Only eligible personal installations of the selected recipient. Generic lock-screen text. | Check active cycle, stage and expiry before sending. Deep link to authenticated status. Suppress obsolete cycles. |
 
