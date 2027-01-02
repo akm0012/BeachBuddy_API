@@ -2,7 +2,7 @@
 
 [Handbook](index.md) · [Android comparison](parity.md#dashboard-weather-and-sun) · [Roadmap](roadmap.md) · [Open decisions](decisions.md#remaining-decisions-and-proposed-defaults)
 
-**Planning notes from the 31 December 2026 audit.** Andrew’s initial shortlist includes high and low tides, red tide information, a beach day and sunset planner, and a beach cam. Keep dashboard data fees at **$0**, including when a free tier runs out. Release scope, provider choices and the [proposed dashboard endpoint](api-next.md#candidate-resources) remain open.
+**Planning notes from the 31 December 2026 audit.** Andrew’s initial shortlist includes high and low tides, red tide information, a beach day and sunset planner, and a beach cam. Keep dashboard data fees at **$0**, including when a free tier runs out. See the [Dashboard API plan](dashboard-api-plan.md) and [subsequent decisions](decisions/0013-dashboard.md) for scope and source verification before implementation.
 
 ## Four additions to explore
 
@@ -39,7 +39,7 @@ Offer a “View Siesta Beach” link to [Visit Sarasota County’s live camera p
 
 ## What the apps show today
 
-Both Android repositories use the same public pin, approximately 27.2678° N, 82.5537° W. That makes Siesta Beach on Siesta Key a practical first location. The [legacy dashboard](current.md#external-reads) accepts coordinates for weather and UV but always requests beach report ID 2. Verify that mapping before reuse. Give each future beach its own weather point, zone, station and report sites.
+Both Android repositories use the same public pin, approximately 27.2678° N, 82.5537° W. The [legacy dashboard](current.md#external-reads) accepts coordinates for weather and UV but always requests beach report ID 2. For Siesta Key Beach, verify that mapping and evaluate the [existing VisitBeaches GraphQL query](decisions/0013-dashboard.md#prefer-an-inline-posted-flag) before considering alternatives.
 
 | Existing experience | What to preserve or revisit |
 |---|---|
@@ -64,7 +64,7 @@ Other options considered include [MET Norway](https://api.met.no/doc/locationfor
 
 ## API and client implications
 
-The [11 implemented operations](mobile-api-v2.md) do not include a dashboard. The proposed `GET /api/v2/dashboard?beachId=siesta-beach` could combine public data with an authorized score summary. Share only public data between requests. Give each source its own timeout, cache, units, location, observation or issue time, validity and retrieval time. Limit retries and let concurrent requests for the same public data share one upstream call. Keep account and profile data away from external providers.
+The [11 implemented operations](mobile-api-v2.md) do not include a dashboard. The [current plan](dashboard-api-plan.md) separates environmental data from scores. Share only public data between requests. Give each source its own timeout, cache, units, location, observation or issue time, validity and retrieval time. Limit retries and let concurrent requests for the same public data share one upstream call. Keep account and profile data away from external providers.
 
 [Decision 0005](decisions/0005-partial-dashboard.md) already requires HTTP 200 with explicit nulls for unavailable optional values on an otherwise successful read. Preserve real zeroes, available fields and request-level errors. Android V3 currently joins three required sections. Verify independent decoding, storage and display with synthetic outages, expired reports, short forecasts, recovery and all six UV profiles. See [#39 · Partial dashboard data](https://github.com/akm0012/BeachBuddy_API/issues/39) and [#40 · HTTP regression coverage](https://github.com/akm0012/BeachBuddy_API/issues/40).
 
@@ -72,6 +72,6 @@ The [11 implemented operations](mobile-api-v2.md) do not include a dashboard. Th
 
 The audit also considered [moon phase and twilight](https://aa.usno.navy.mil/data/api), [regional air quality](https://open-meteo.com/en/docs/air-quality-api) and [offshore waves and temperature](https://open-meteo.com/en/docs/marine-weather-api). The marine grid point was about 7.2 miles away, so label it offshore. Local extras include the [Sunday drum circle](https://www.visitsarasota.com/article/feel-beat-drum-circles), [free trolley tracker](https://www.scgov.net/government/breeze-transit/specialty-routes/), [park accessibility](https://www.sarasotacountyparks.com/parks-and-facilities/discover-a-park/destination-parks/siesta-beach) and [turtle season](https://mote.org/research/program/sea-turtle-conservation-research/nesting-numbers/).
 
-**Local LLMs** — Reserve a separate brainstorming session with Andrew. Use cases, models and infrastructure are undecided. [#104 · Home-generated Beach List images](https://github.com/akm0012/BeachBuddy_API/issues/104) covers a separate image-generation investigation. The four dashboard ideas can stand on their own.
+**Local AI** — [#106 · Ray’s greetings](https://github.com/akm0012/BeachBuddy_API/issues/106) and [#104 · Home-generated Beach List images](https://github.com/akm0012/BeachBuddy_API/issues/104) are separate work. The dashboard data request can succeed without a model or generated artwork.
 
 **Evidence limits** — The audit reviewed API `e9f5d5e`, Android V2 `09239d7`, Android V3 `27ea82b` and local Android edits. One-time public data checks established field availability. They did not verify installed apps, production behavior, provider accounts, forecast accuracy or ongoing service reliability.

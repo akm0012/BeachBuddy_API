@@ -2,7 +2,9 @@
 
 [Handbook](index.md) · [Decisions](decisions.md) · [Risks](risks.md) · [Parity](parity.md)
 
-**Current status · 21 December 2026** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. Personal and shared sessions, the roster, protected photos, and all five Beach List operations are available for isolated review. [Decision 0009](decisions/0009-upgrade-and-local-review.md) covers .NET 10 and local Postman review. No active clients were reported. Keep the unversioned API for reference and debugging.
+**Current status** — The [first release scope](decisions/0001-v1-scope.md) and [API V2 direction](decisions/0007-api-v2.md) are confirmed. Personal and shared sessions, the roster, protected photos and all five Beach List operations are available for isolated review. [Decision 0009](decisions/0009-upgrade-and-local-review.md) covers .NET 10 and local Postman review. No active clients were reported. Keep the unversioned API for reference and debugging.
+
+**Next API milestone** — [03 - Dashboard API](https://github.com/akm0012/BeachBuddy_API/milestone/3) is in planning. [Decision 0013](decisions/0013-dashboard.md) confirms Siesta Key Beach only, visible offline forecasts and an unknown icon for missing flags. Once authorized, verify free sources, starting with the existing VisitBeaches GraphQL report, and agree on a single read for both layouts. This prepares the data for phase 5 without bringing forward native screens, notifications or deployment.
 
 **Testing baseline** — All 11 issues in [01 - API Test Coverage](https://github.com/akm0012/BeachBuddy_API/milestone/1) are complete. Keep the [coverage baseline](testing.md#api-coverage-baseline) for comparison and add tests with each V2 feature. Legacy-only bug fixes are outside the critical path. Review the [risk register](risks.md) before starting a host. Live service behavior remains unverified.
 
@@ -66,7 +68,7 @@
 
 **Depends on** phases 2–4 and the remaining scoring, timing and delivery decisions. Source characterization can start earlier.
 
-- [Dashboard research](dashboard-research.md) records Andrew’s initial shortlist of high and low tides, red tide information, a beach day and sunset planner, and a beach cam. These are candidates for review. The phase exit criteria remain unchanged.
+- The [Dashboard API plan](dashboard-api-plan.md) builds on the [Siesta research](dashboard-research.md). One environmental read covers forecasts, tides, sun and beach reports. The same data supports day and sunset planning. Link out to the beach camera. Scores and personal data refresh independently. The API milestone covers only part of this phase.
 - Address D1–D13, G1–G6 and remaining tablet navigation and push rows. Restore live UV and sun data, independent fallback, real neighboring sun times, theming, dashboard refresh and consistent ranking. Keep the current cloud adjustment, fixed skin types and personalized calculation. Include new-item and completion feedback.
 - Let anyone in the roster set anyone’s reminder and update anyone’s score. Show the selected member before submission. Persist the affected member and the caller separately. Test replacement and cancellation rules. Keep SMS and push mutually exclusive per scheduled stage during transition.
 - **Exit when** all 36 initiator/target combinations work for both actions, including self. For A setting B’s reminder, B’s device is the proposed alert destination and A gets confirmation. Verify no alert on the tablet. Worker restart, retry and rescheduling must avoid duplicate logical alerts. Validate concurrent scoring, all six UV profiles, time boundaries and provider outages. Record V1 evidence against the matrix. N3 and the TV portion of N2 are deferred.
@@ -91,7 +93,7 @@ Track [#87 · Switch modes in Settings](https://github.com/akm0012/BeachBuddy_AP
 
 Build the full iPhone dashboard and iPad layout when prioritized. Assess Android TV and Apple TV separately, including viewing distance, remote controls and display-specific permissions. Keep reusable snapshots, actions and event handling independent of these layouts from V1 onward.
 
-Reserve a separate [local LLM brainstorming session](dashboard-research.md#other-ideas-for-later). No dashboard feature depends on it.
+Keep [Ray’s greetings and generated artwork](dashboard-research.md#other-ideas-for-later) optional. Loading dashboard data must work without AI.
 
 ## Handoff between chats
 
